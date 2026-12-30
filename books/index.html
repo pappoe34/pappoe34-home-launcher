@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<!-- The page can only talk to Open Library and the Internet Archive. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://openlibrary.org https://archive.org https://*.archive.org; img-src https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
+<title>Free Books</title>
+<style>
+:root { color-scheme: light dark; --bg:#f6f7f5; --panel:#fff; --ink:#18211d; --dim:#59655f; --line:#d5dbd7; --accent:#17603f; --on:#fff }
+@media (prefers-color-scheme: dark) { :root { --bg:#111614; --panel:#1a211e; --ink:#edf2ef; --dim:#a2afa8; --line:#33403a; --accent:#7fd3a8; --on:#0c1f15 } }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,sans-serif }
+header, main { max-width:1000px; margin:auto; padding:16px }
+h1 { font-size:1.4rem; margin:0 0 12px }
+button, input, select { font:inherit; min-height:44px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:8px 14px }
+button { cursor:pointer }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+form { display:flex; gap:8px }
+input { flex:1; min-width:0 }
+.primary, [aria-pressed=true] { background:var(--accent); color:var(--on); border-color:var(--accent) }
+nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
+#status { color:var(--dim); min-height:1.5em; margin:0 0 12px }
+#list { list-style:none; margin:0; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)) }
+#list li { display:flex; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px }
+#list img { width:72px; height:104px; object-fit:cover; border-radius:4px; background:var(--line); flex:none }
+.info { min-width:0; flex:1; overflow-wrap:anywhere }
+.info h2 { font-size:1rem; margin:0 }
+.info p { margin:2px 0 8px; color:var(--dim); font-size:.9rem }
+.acts { display:flex; flex-wrap:wrap; gap:6px }
+.acts a, .acts button { display:inline-flex; align-items:center; min-height:44px; padding:6px 12px; font-size:.9rem; border:1px solid var(--line); border-radius:8px; color:inherit; text-decoration:none }
+.acts .primary { color:var(--on) }
+#player { position:sticky; bottom:0; background:var(--panel); border-top:1px solid var(--line); padding:12px 16px }
+#player > div { max-width:968px; margin:auto; display:grid; gap:8px }
+#player .row { display:flex; gap:8px; align-items:center }
+#now { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600 }
+#chapters, audio { width:100% }
+</style>
+</head>
+<body>
+<header>
+  <h1>Free Books</h1>
+  <form id="form" role="search">
+    <input id="q" type="search" aria-label="Title or author" placeholder="Title or author">
+    <button class="primary">Search</button>
+  </form>
+  <nav aria-label="Library">
+    <button data-tab="audio" aria-pressed="true">Audiobooks</button>
+    <button data-tab="books" aria-pressed="false">Ebooks</button>
+    <button data-tab="shelf" aria-pressed="false">My shelf</button>
+  </nav>
+</header>
+<main>
+  <p id="status" role="status"></p>
+  <ul id="list"></ul>
+</main>
+<section id="player" aria-label="Audio player" hidden><div>
+  <div class="row"><span id="now"></span><button id="close">Close</button></div>
+  <select id="chapters" aria-label="Chapter"></select>
+  <audio id="audio" controls preload="metadata"></audio>
+</div></section>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
+  const first = v => Array.isArray(v) ? v[0] : v;
+  let tab = "audio", request = 0, playRequest = 0, playing = null, lastSave = 0;
+  let shelf = load("books.shelf", []);
+  const progress = load("books.progress", {});
+
+  function el(tag, props = {}, ...kids) {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...kids);
+    return n;
+  }
+  async function getJSON(url) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+
+  async function findAudio(q) {
+    // Keep only letters, marks and digits so input can't break the query syntax.
+    const words = q.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+    if (q && !words.length) return [];
+    const query = ["collection:librivoxaudio", ...words.map(w => `(title:"${w}" OR creator:"${w}")`)].join(" AND ");
+    const p = new URLSearchParams({ q: query, rows: 30, output: "json" });
+    for (const f of ["identifier", "title", "creator"]) p.append("fl[]", f);
+    p.append("sort[]", "downloads desc");
+    const d = await getJSON("https://archive.org/advancedsearch.php?" + p);
+    return d.response.docs.map(b => ({
+      id: "ia:" + b.identifier, ia: b.identifier, title: first(b.title) || b.identifier,
+      author: [].concat(b.creator || []).join(", "), note: "Free audiobook",
+      cover: "https://archive.org/services/img/" + encodeURIComponent(b.identifier)
+    }));
+  }
+  async function findBooks(q) {
+    const p = new URLSearchParams({ q: q || "subject:classics ebook_access:public", limit: 30,
+      fields: "key,title,author_name,first_publish_year,cover_i,ebook_access" });
+    const d = await getJSON("https://openlibrary.org/search.json?" + p);
+    return d.docs.map(b => ({
+      id: "ol:" + b.key, url: "https://openlibrary.org" + b.key, title: b.title,
+      author: (b.author_name || []).slice(0, 2).join(", "), access: b.ebook_access,
+      note: [b.first_publish_year, { public: "Free to read", borrowable: "Free loan (account needed)" }[b.ebook_access]
+        || "Not on Open Library; try Libby"].filter(Boolean).join(" · "),
+      cover: b.cover_i ? `https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg` : ""
+    }));
+  }
+
+  function link(text, href, cls = "") {
+    return el("a", { textContent: text, href, className: cls, target: "_blank", rel: "noopener noreferrer" });
+  }
+  function card(b) {
+    const acts = el("div", { className: "acts" });
+    if (b.ia) acts.append(el("button", { textContent: progress[b.id] ? "Resume" : "Play", className: "primary", onclick: () => play(b) }));
+    else {
+      if (b.access === "public" || b.access === "borrowable")
+        acts.append(link(b.access === "public" ? "Read" : "Borrow", b.url, "primary"));
+      if (b.access !== "public")
+        acts.append(link("Libby", `https://libbyapp.com/search/overdrive/search/query-${encodeURIComponent(b.title)}/page-1`));
+    }
+    const has = () => shelf.some(s => s.id === b.id);
+    const keep = el("button", { textContent: has() ? "Remove" : "Save" });
+    keep.setAttribute("aria-label", `${keep.textContent} ${b.title}`);
+    keep.onclick = () => {
+      shelf = has() ? shelf.filter(s => s.id !== b.id) : [...shelf, b];
+      save("books.shelf", shelf);
+      if (tab === "shelf") return show();
+      keep.textContent = has() ? "Remove" : "Save";
+      keep.setAttribute("aria-label", `${keep.textContent} ${b.title}`);
+    };
+    acts.append(keep);
+    const img = el("img", { alt: "", loading: "lazy" });
+    if (b.cover) img.src = b.cover;
+    img.onerror = () => img.removeAttribute("src");
+    return el("li", {}, img, el("div", { className: "info" },
+      el("h2", { textContent: b.title }), el("p", { textContent: [b.author, b.note].filter(Boolean).join(" · ") }), acts));
+  }
+
+  async function show() {
+    const mine = ++request, q = $("q").value.trim();
+    document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+    $("list").replaceChildren();
+    $("status").textContent = "Loading…";
+    try {
+      const items = tab === "shelf"
+        ? shelf.filter(b => `${b.title} ${b.author}`.toLowerCase().includes(q.toLowerCase()))
+        : await (tab === "audio" ? findAudio(q) : findBooks(q));
+      if (mine !== request) return;
+      $("list").replaceChildren(...items.map(card));
+      $("status").textContent = items.length ? (q ? `${items.length} results` : tab === "shelf" ? "Saved in this browser" : "Popular free titles")
+        : tab === "shelf" && !q ? "Nothing saved yet."
+        : tab === "audio" ? "No free audiobook found. Try Ebooks for library loans." : "No matches.";
+    } catch {
+      if (mine === request) $("status").textContent = "Couldn't reach the library. Check your connection and search again.";
+    }
+  }
+
+  const audio = $("audio");
+  function remember(force) {
+    if (!playing || audio.readyState < 1 || (!force && Date.now() - lastSave < 5000)) return;
+    lastSave = Date.now();
+    progress[playing.id] = { chapter: playing.index, time: audio.currentTime };
+    save("books.progress", progress);
+  }
+  function chapter(i, time = 0) {
+    playing.index = i;
+    $("chapters").value = String(i);
+    audio.src = playing.tracks[i].url;
+    audio.onloadedmetadata = () => { if (time) audio.currentTime = time; };
+    audio.play().catch(() => { /* autoplay refused: the visible controls still work */ });
+  }
+  async function play(b) {
+    const mine = ++playRequest;
+    $("status").textContent = `Opening ${b.title}…`;
+    try {
+      const d = await getJSON("https://archive.org/metadata/" + encodeURIComponent(b.ia));
+      if (mine !== playRequest) return;
+      // Each chapter exists in several bitrates: use one format so none repeats.
+      const files = d.files || [];
+      const pick = ["64Kbps MP3", "128Kbps MP3", "VBR MP3"].map(f => files.filter(x => x.format === f)).find(x => x.length);
+      if (!pick) throw new Error("no audio");
+      pick.sort((x, y) => (parseInt(x.track) || 0) - (parseInt(y.track) || 0) || x.name.localeCompare(y.name, undefined, { numeric: true }));
+      remember(true);
+      playing = { id: b.id, index: 0, tracks: pick.map(f => ({ title: f.title || f.name,
+        url: `https://archive.org/download/${encodeURIComponent(b.ia)}/${f.name.split("/").map(encodeURIComponent).join("/")}` })) };
+      $("chapters").replaceChildren(...playing.tracks.map((t, i) => el("option", { value: i, textContent: `${i + 1}. ${t.title}` })));
+      $("now").textContent = b.title;
+      $("player").hidden = false;
+      $("status").textContent = "";
+      const p = progress[b.id];
+      if (p && playing.tracks[p.chapter]) chapter(p.chapter, p.time); else chapter(0);
+    } catch {
+      if (mine === playRequest) $("status").textContent = "Couldn't open that audiobook. Try another recording.";
+    }
+  }
+  audio.ontimeupdate = () => remember(false);
+  audio.onpause = () => remember(true);
+  audio.onerror = () => { if (playing) $("status").textContent = "This chapter wouldn't load. Pick it again or try another."; };
+  audio.onended = () => {
+    if (playing.index + 1 < playing.tracks.length) return chapter(playing.index + 1);
+    delete progress[playing.id];
+    save("books.progress", progress);
+  };
+  $("chapters").onchange = e => chapter(Number(e.target.value));
+  $("close").onclick = () => {
+    playRequest++;
+    remember(true);
+    playing = null;
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    $("player").hidden = true;
+  };
+  $("form").onsubmit = e => { e.preventDefault(); if (tab === "shelf") tab = "audio"; show(); };
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; if (tab === "shelf") $("q").value = ""; show(); });
+  show();
+})();
+</script>
+</body>
+</html>
