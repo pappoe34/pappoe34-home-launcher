@@ -40,6 +40,25 @@ nav [aria-pressed=true] { color:#fff; border-color:var(--coral) }
 
 main { padding-block:26px 48px }
 #status { margin:0 0 18px; font-size:1.35rem; font-weight:700; letter-spacing:-.015em; min-height:1.4em }
+#filters { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:24px }
+#pick { min-height:48px; padding:0 14px 0 18px; border-radius:14px; background:var(--night2); color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:10px }
+#sort { display:flex; padding:4px; border-radius:14px; background:var(--soft) }
+#sort button { min-height:40px; padding:0 14px; border-radius:10px; font-weight:600 }
+#sort [aria-pressed=true] { background:var(--bg); box-shadow:0 1px 4px #20123a33 }
+dialog { border:0; padding:22px; border-radius:24px; background:var(--bg); color:var(--ink); width:min(640px,calc(100vw - 24px)); max-height:calc(100dvh - 32px); overscroll-behavior:contain }
+dialog::backdrop { background:#130b22b8 }
+dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
+.head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px }
+#cats { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(138px,1fr)) }
+#cats button { min-height:74px; padding:12px 12px 12px 18px; text-align:left; display:flex; align-items:flex-end; line-height:1.1; font-weight:700; color:#fff; background:linear-gradient(90deg,#0003,#fff3 7px,#0002 9px,transparent 9px) var(--c); border-radius:5px 12px 12px 5px }
+#cats [aria-pressed=true] { outline:3px solid var(--coral); outline-offset:2px }
+#rateDlg { width:min(380px,calc(100vw - 24px)) }
+#stars { display:flex; justify-content:space-between }
+#stars button { width:56px; height:56px; color:var(--dim) }
+#stars svg { width:40px; height:40px }
+#stars .on { color:var(--coral) }
+#stars .on svg { fill:currentColor }
+#unrate { min-height:44px; text-decoration:underline; color:var(--dim) }
 .hint { margin:0 0 20px; color:var(--dim); max-width:60ch }
 .hint a { color:inherit; font-weight:700 }
 #backup { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px }
@@ -59,7 +78,11 @@ main { padding-block:26px 48px }
 .keep[aria-pressed=true] { background:var(--mint); color:#20123a }
 .keep[aria-pressed=true] svg { fill:currentColor }
 #list h2 { margin:12px 0 2px; font-size:1.02rem; line-height:1.2; font-weight:700; letter-spacing:-.01em; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
-#list p { margin:0 0 12px; color:var(--dim); font-size:.88rem; line-height:1.35 }
+#list p { margin:0; color:var(--dim); font-size:.88rem; line-height:1.35 }
+.rate { align-self:flex-start; min-height:44px; display:inline-flex; align-items:center; gap:5px; text-align:left; font-size:.9rem; font-weight:600 }
+.rate svg { width:17px; height:17px; fill:var(--coral); stroke:var(--coral) }
+.rate.none svg { fill:none; stroke:var(--dim) }
+.rate small { font-size:.85rem; font-weight:400; color:var(--dim) }
 .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto }
 .acts > * { flex:1 1 auto; min-height:44px; padding:0 12px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; background:var(--soft); color:inherit; font-weight:600; font-size:.92rem; text-decoration:none }
 .acts > .primary { background:var(--coral); color:#20123a; font-weight:700 }
@@ -110,9 +133,26 @@ main { padding-block:26px 48px }
     <button id="import">Restore shelf</button>
     <input id="file" type="file" accept=".json,application/json" aria-label="Shelf backup file" hidden>
   </div>
+  <div id="filters">
+    <button id="pick" aria-haspopup="dialog"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="sort" role="group" aria-label="Order">
+      <button data-sort="popular" aria-pressed="true">Popular</button>
+      <button data-sort="rated" aria-pressed="false">Top rated</button>
+    </div>
+  </div>
+  <p id="nag" class="hint" hidden>Read the complete Nag Hammadi scriptures, including the Gospel of Thomas, free at <a href="http://www.gnosis.org/naghamm/nhl.html" target="_blank" rel="noopener noreferrer">The Gnosis Archive</a>.</p>
   <p id="status" role="status"></p>
   <ul id="list"></ul>
 </main>
+<dialog id="catDlg" aria-labelledby="catTitle">
+  <div class="head"><h2 id="catTitle">Pick a category</h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="cats"></div>
+</dialog>
+<dialog id="rateDlg" aria-labelledby="rateTitle">
+  <div class="head"><h2 id="rateTitle"></h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="stars"></div>
+  <button id="unrate">Clear my rating</button>
+</dialog>
 <section id="player" aria-label="Audio player" hidden><div class="deck">
   <img id="art" alt="">
   <div><span id="now"></span><select id="chapters" aria-label="Chapter"></select></div>
@@ -136,6 +176,59 @@ main { padding-block:26px 48px }
   let heading = "", tab = "audio", request = 0, playRequest = 0, playing = null, lastSave = 0;
   let shelf = load("books.shelf", []);
   const progress = load("books.progress", {});
+  const ratings = load("books.ratings", {});
+  let category = "", sort = "popular";
+
+  // [key, label, Internet Archive subjects, Open Library subjects]. Order matches build_catalog.py.
+  const CATEGORIES = [
+    ["mystery", "Mystery & crime", ["mystery", "detective", "crime"], ["mystery", "detective and mystery stories", "thriller"]],
+    ["scifi", "Sci-fi & fantasy", ["science fiction", "fantasy"], ["science fiction", "fantasy"]],
+    ["romance", "Romance", ["romance", "love story"], ["romance", "love stories"]],
+    ["adventure", "Adventure", ["adventure"], ["adventure stories", "adventure"]],
+    ["horror", "Horror & gothic", ["horror", "ghost", "gothic"], ["horror", "ghost stories", "gothic"]],
+    ["historical", "Historical fiction", ["historical fiction", "historical novel"], ["historical fiction"]],
+    ["children", "Children & teens", ["children", "fairy tales"], ["children's fiction", "juvenile fiction"]],
+    ["humor", "Humor", ["humor", "humour", "comedy"], ["humor", "humorous stories"]],
+    ["stories", "Short stories", ["short stories", "short story"], ["short stories"]],
+    ["poetry", "Poetry", ["poetry", "poem"], ["poetry"]],
+    ["plays", "Plays", ["drama", "play"], ["drama", "plays"]],
+    ["biography", "Biography & memoir", ["biography", "autobiography", "memoir"], ["biography", "autobiography", "memoir"]],
+    ["history", "History", ["history"], ["history"]],
+    ["philosophy", "Philosophy", ["philosophy"], ["philosophy"]],
+    ["religion", "Religion & myth", ["religion", "mythology", "bible"], ["religion", "mythology"]],
+    ["business", "Business & money", ["economics", "business", "money"], ["business", "personal finance", "economics"]],
+    ["mind", "Mind & self-help", ["psychology", "self-help", "self help"], ["self-help techniques", "self-actualization (psychology)", "success", "habit", "psychology"]],
+    ["science", "Science & nature", ["science", "nature", "natural history"], ["science", "nature"]],
+    ["travel", "Travel", ["travel"], ["travel"]],
+    ["food", "Food & health", ["cooking", "food", "health"], ["cooking", "cookbooks", "nutrition", "diet", "physical fitness"]],
+    ["spirit", "Meditation & spirit", ["meditation", "spirituality", "mysticism", "buddhism", "yoga", "stoicism", "taoism"], ["meditation", "spiritual life", "mindfulness", "zen buddhism", "buddhism", "yoga"]],
+    ["energy", "Energy & manifesting", ["new thought", "occult", "theosophy", "yoga", "law of attraction", "mental healing", "esoteric"], ["new thought", "energy medicine", "chakras", "reiki", "theosophy", "breathing exercises", "mental healing", "mind and body", "vital force", "qi gong"]],
+    ["within", "God within", ["gnostic", "gnosticism", "mysticism", "apocrypha"], ["gnosticism", "gnostic literature", "nag hammadi codices", "mysticism", "christian mysticism"]]
+  ];
+  // Hand-picked Project Gutenberg numbers that open a category, best starting point first.
+  const PICKS = {
+    spirit: [2680, 7452, 216, 2017, 58585, 2388, 5657, 2500, 21774, 2526, 3283, 35895, 8920, 5173],
+    energy: [74878, 14209, 4507, 59844, 13402, 23559, 13656, 22739, 14599, 12480, 29399],
+    within: [4602, 23559, 21774, 43794, 52958, 2944, 76266, 77935, 26938, 35735, 5657]
+  };
+  // The same idea for Internet Archive items and Open Library works.
+  const PINNED = { within: {
+    audio: ["kingdom_of_god_1004_librivox", "the_gospel_in_brief_1402_librivox", "intuneinfinite_1304_librivox", "practical_mysticism_1908_librivox",
+      "jefferson_bible_1801_librivox", "forbidden_gospels_1410_librivox", "bookofenoch_1812_librivox", "revelations_of_divine_love_drb_librivox", "cloud_unknowing_db_librivox"],
+    books: ["OL18232509W", "OL3748808W", "OL18135664W", "OL18354903W", "OL267184W", "OL318898W", "OL15373820W", "OL20161518W", "OL4688269W"]
+  } };
+  // Puts a category's pinned books first when browsing, fetching them separately so none is missed.
+  async function withPins(kind, q, search, idOf) {
+    const pins = !q && sort === "popular" && PINNED[category]?.[kind];
+    if (!pins) return search();
+    const [mine, rest] = await Promise.all([search(pins), search()]);
+    const at = b => pins.indexOf(idOf(b));
+    return [...mine.filter(b => at(b) >= 0).sort((x, y) => at(x) - at(y)).map(b => ({ ...b, note: "Our pick · " + b.note })), ...rest.filter(b => at(b) < 0)];
+  }
+  const chosen = () => CATEGORIES.find(c => c[0] === category);
+  const anyOf = (field, words) => "(" + words.map(w => `${field}:"${w}"`).join(" OR ") + ")";
+  // Few votes prove little, so pull small samples toward an average score.
+  const score = b => b.votes ? (b.rating * b.votes + 3.7 * 8) / (b.votes + 8) : 0;
 
   function el(tag, props = {}, ...kids) {
     const n = Object.assign(document.createElement(tag), props);
@@ -155,20 +248,25 @@ main { padding-block:26px 48px }
     }
   }
 
-  async function findAudio(q) {
+  const findAudio = q => withPins("audio", q, pins => searchAudio(q, pins), b => b.ia);
+  const findBooks = q => withPins("books", q, pins => searchBooks(q, pins), b => b.url.split("/").pop());
+  async function searchAudio(q, pins) {
     // Keep only letters, marks and digits so input can't break the query syntax.
     const words = q.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
     if (q && !words.length) return [];
-    const query = ["collection:librivoxaudio", ...words.map(w => `(title:"${w}" OR creator:"${w}")`)].join(" AND ");
-    const p = new URLSearchParams({ q: query, rows: 30, output: "json" });
-    for (const f of ["identifier", "title", "creator"]) p.append("fl[]", f);
+    const cat = chosen(), rated = sort === "rated";
+    const query = ["collection:librivoxaudio", ...(cat ? [anyOf("subject", cat[2])] : []), ...(rated ? ["num_reviews:[2 TO *]"] : []), ...words.map(w => `(title:"${w}" OR creator:"${w}")`)].join(" AND ");
+    const p = new URLSearchParams({ q: pins ? `identifier:(${pins.join(" OR ")})` : query, rows: rated ? 400 : 48, output: "json" });
+    for (const f of ["identifier", "title", "creator", "avg_rating", "num_reviews"]) p.append("fl[]", f);
     p.append("sort[]", "downloads desc");
     const d = await getJSON("https://archive.org/advancedsearch.php?" + p);
-    return d.response.docs.map(b => ({
+    const items = d.response.docs.map(b => ({
       id: "ia:" + b.identifier, ia: b.identifier, title: first(b.title) || b.identifier,
       author: [].concat(b.creator || []).join(", "), note: "Free audiobook",
-      cover: "https://archive.org/services/img/" + encodeURIComponent(b.identifier)
+      cover: "https://archive.org/services/img/" + encodeURIComponent(b.identifier),
+      rating: Number(b.avg_rating) || 0, votes: Number(b.avg_rating) ? Number(b.num_reviews) || 0 : 0
     }));
+    return rated ? items.sort((x, y) => score(y) - score(x)).slice(0, 48) : items;
   }
   // Project Gutenberg's catalog ships with the site (see build_catalog.py) and loads on first use.
   let catalog;
@@ -186,25 +284,39 @@ main { padding-block:26px 48px }
     const { rank, books } = await loadCatalog();
     const words = fold(q).match(/[\p{L}\p{N}]+/gu) || [];
     if (q && !words.length) return [];
-    const place = x => rank.get(x.b[0]) ?? 1e6;
-    const found = words.length ? books.filter(x => words.every(w => x.all.includes(w))) : books.filter(x => rank.has(x.b[0]));
+    const place = x => picks.includes(x.b[0]) ? picks.indexOf(x.b[0]) - 100 : rank.get(x.b[0]) ?? 1e6;
+    const bit = category ? 1 << CATEGORIES.indexOf(chosen()) : 0, rated = sort === "rated";
+    const picks = !q && PICKS[category] || [];
+    let found = books.filter(x => (!bit || x.b[4] & bit || picks.includes(x.b[0])) && (!rated || (x.b[6] || bit) && (q || !x.b[3])) && (words.length ? words.every(w => x.all.includes(w)) : rated || bit || rank.has(x.b[0])));
+    const points = x => score({ rating: x.b[5], votes: x.b[6] });
     const inTitle = x => words.every(w => x.title.includes(w)) ? 0 : 1;
     // Popular first, then English, then title matches, then oldest entry.
-    found.sort((x, y) => place(x) - place(y) || !!x.b[3] - !!y.b[3] || inTitle(x) - inTitle(y) || x.b[0] - y.b[0]);
-    return found.slice(0, 60).map(({ b: [n, title, author, lang] }) => ({
-      id: "pg:" + n, title, author, note: lang ? `Free ebook (${lang})` : "Free ebook",
+    found.sort((x, y) => (rated ? !!x.b[3] - !!y.b[3] : 0) || place(x) - place(y) || !!x.b[3] - !!y.b[3] || inTitle(x) - inTitle(y) || x.b[0] - y.b[0]);
+    if (rated) {
+      // Editions of one work share its rating: list the best-known edition only.
+      const seen = new Set();
+      found = found.filter(x => { if (!x.b[6]) return true; const k = x.b[5] + "|" + x.b[6] + "|" + x.b[2]; return !seen.has(k) && seen.add(k); });
+      found.sort((x, y) => points(y) - points(x));
+    }
+    return found.slice(0, 60).map(({ b: [n, title, author, lang, , rating = 0, votes = 0] }) => ({
+      id: "pg:" + n, title, author, rating, votes, note: picks.includes(n) ? "Our pick" : lang ? `Free ebook (${lang})` : "Free ebook",
       epub: `https://www.gutenberg.org/ebooks/${n}.epub3.images`,
       read: `https://www.gutenberg.org/ebooks/${n}.html.images`,
       cover: `https://www.gutenberg.org/cache/epub/${n}/pg${n}.cover.medium.jpg`
     }));
   }
-  async function findBooks(q) {
-    const p = new URLSearchParams({ q: q || "subject:classics ebook_access:public", limit: 30,
-      fields: "key,title,author_name,first_publish_year,cover_i,ebook_access" });
+  async function searchBooks(q, pins) {
+    const cat = chosen(), parts = q ? [q] : ["ebook_access:[borrowable TO *]", "language:eng"];
+    if (cat) parts.push(anyOf("subject_key", cat[3].map(w => w.replace(/[' ]/g, c => c === " " ? "_" : ""))));
+    if (sort === "rated") parts.push("ratings_count:[5 TO *]");
+    const p = new URLSearchParams({ q: pins ? "key:(" + pins.map(k => `"/works/${k}"`).join(" OR ") + ")" : parts.join(" AND "), limit: 48,
+      fields: "key,title,author_name,first_publish_year,cover_i,ebook_access,ratings_average,ratings_count" });
+    if (sort === "rated") p.set("sort", "rating"); else if (!q) p.set("sort", "readinglog");
     const d = await getJSON("https://openlibrary.org/search.json?" + p);
     return d.docs.map(b => ({
       id: "ol:" + b.key, url: "https://openlibrary.org" + b.key, title: b.title,
       author: (b.author_name || []).slice(0, 2).join(", "), access: b.ebook_access,
+      rating: b.ratings_average || 0, votes: b.ratings_count || 0,
       note: [b.first_publish_year, { public: "Free to read", borrowable: "Free loan (account needed)" }[b.ebook_access]
         || "Not on Open Library; try Libby"].filter(Boolean).join(" · "),
       cover: b.cover_i ? `https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg` : ""
@@ -248,8 +360,37 @@ main { padding-block:26px 48px }
       cover.append(img);
     }
     cover.append(keep);
+    const stars = el("button", { onclick: () => openRating(b, label) });
+    const label = () => {
+      const mine = ratings[b.id];
+      stars.className = mine || b.votes ? "rate" : "rate none";
+      stars.innerHTML = STAR;
+      const crowd = b.votes ? `${b.rating.toFixed(1)} (${b.votes.toLocaleString()})` : "";
+      stars.append(mine ? `You: ${mine}` : crowd || "Rate it");
+      if (mine && crowd) stars.append(el("small", { textContent: crowd }));
+      stars.setAttribute("aria-label", `${b.votes ? `Rated ${b.rating.toFixed(1)} out of 5 by ${b.votes} readers. ` : ""}${mine ? `You gave it ${mine}. Change your rating` : "Rate"}: ${b.title}`);
+    };
+    label();
     return el("li", {}, cover, el("h2", { textContent: b.title }),
-      el("p", { textContent: [b.author, b.note].filter(Boolean).join(" · ") }), acts);
+      el("p", { textContent: [b.author, b.note].filter(Boolean).join(" · ") }), stars, acts);
+  }
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/></svg>';
+  function openRating(b, done) {
+    const set = n => {
+      if (n) ratings[b.id] = n; else delete ratings[b.id];
+      save("books.ratings", ratings);
+      done();
+      $("rateDlg").close();
+    };
+    $("rateTitle").textContent = "Rate " + b.title;
+    $("stars").replaceChildren(...[1, 2, 3, 4, 5].map(n => {
+      const s = el("button", { innerHTML: STAR, className: n <= (ratings[b.id] || 0) ? "on" : "", onclick: () => set(n) });
+      s.setAttribute("aria-label", n === 1 ? "1 star" : n + " stars");
+      return s;
+    }));
+    $("unrate").hidden = !ratings[b.id];
+    $("unrate").onclick = () => set(0);
+    $("rateDlg").showModal();
   }
   const COVERS = ["#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#334155"];
   const ghosts = () => Array.from({ length: 8 }, () => {
@@ -264,6 +405,10 @@ main { padding-block:26px 48px }
     $("list").replaceChildren(...(tab === "shelf" ? [] : ghosts()));
     $("kindle").hidden = tab !== "ebooks";
     $("backup").hidden = tab !== "shelf";
+    $("filters").hidden = tab === "shelf";
+    $("nag").hidden = tab === "shelf" || category !== "within";
+    $("pick").firstElementChild.textContent = chosen()?.[1] || "All categories";
+    document.querySelectorAll("[data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === sort)));
     $("status").textContent = "Loading…";
     try {
       const items = tab === "shelf"
@@ -271,8 +416,10 @@ main { padding-block:26px 48px }
         : await ({ audio: findAudio, ebooks: findEbooks, books: findBooks }[tab])(q);
       if (mine !== request) return;
       $("list").replaceChildren(...items.map(card));
-      $("status").textContent = heading = items.length ? (q ? `${items.length} results` : tab === "shelf" ? "Saved in this browser" : "Popular free titles")
+      $("status").textContent = heading = items.length ? (tab === "shelf" ? (q ? `${items.length} results` : "Saved in this browser")
+        : (q ? `${items.length} results` : sort === "rated" ? "Top rated" : "Popular") + (category ? " in " + chosen()[1] : q ? "" : " now"))
         : tab === "shelf" && !q ? "Nothing saved yet."
+        : category || sort === "rated" ? "Nothing matches. Try All categories or Popular."
         : tab === "audio" ? "No free audiobook found. Try Loans." : tab === "ebooks" ? "No free ebook found. Modern books are under Loans." : "No matches.";
     } catch {
       if (mine !== request) return;
@@ -369,7 +516,7 @@ main { padding-block:26px 48px }
   };
   $("export").onclick = () => {
     remember(true);
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: "free-books", version: 1, shelf, progress }, null, 1)], { type: "application/json" }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: "free-books", version: 1, shelf, progress, ratings }, null, 1)], { type: "application/json" }));
     el("a", { href: url, download: "wjp-books-shelf.json" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
@@ -379,6 +526,9 @@ main { padding-block:26px 48px }
     const out = { id: b.id, title: b.title };
     for (const k of ["author", "note", "access"]) out[k] = typeof b[k] === "string" ? b[k] : "";
     for (const k of ["url", "epub", "read", "cover"]) out[k] = https(b[k]);
+    const n = Number(b.rating);
+    out.rating = n > 0 && n <= 5 ? n : 0;
+    out.votes = out.rating && Number.isInteger(b.votes) && b.votes > 0 ? b.votes : 0;
     if (b.id.startsWith("ia:")) out.ia = b.id.slice(3);
     return out;
   }
@@ -397,6 +547,10 @@ main { padding-block:26px 48px }
       for (const [id, p] of Object.entries(d.progress || {}))
         if (/^ia:/.test(id) && Number.isInteger(p?.chapter) && Number.isFinite(p.time) && (!progress[id] || (Number(p.at) || 0) > (progress[id].at || 0)))
           progress[id] = { chapter: p.chapter, time: p.time, at: Number(p.at) || 0 };
+      // A rating already made on this device wins.
+      for (const [id, n] of Object.entries(d.ratings || {}))
+        if (/^(ia|pg|ol):/.test(id) && [1, 2, 3, 4, 5].includes(n) && !ratings[id]) ratings[id] = n;
+      save("books.ratings", ratings);
       save("books.shelf", shelf);
       save("books.progress", progress);
       await show();
@@ -405,6 +559,18 @@ main { padding-block:26px 48px }
       $("status").textContent = "That file isn't a WJP Books backup. Nothing was changed.";
     }
   };
+  $("cats").append(...[["", "All categories"], ...CATEGORIES.slice(-3), ...CATEGORIES.slice(0, -3)].map(([key, name], i) => {
+    const c = el("button", { textContent: name, onclick: () => { category = key; $("catDlg").close(); show(); } });
+    c.dataset.cat = key;
+    c.style.setProperty("--c", key ? COVERS[(i - 1) % COVERS.length] : "#35205c");
+    return c;
+  }));
+  $("pick").onclick = () => {
+    document.querySelectorAll("[data-cat]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.cat === category)));
+    $("catDlg").showModal();
+  };
+  document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sort = b.dataset.sort; show(); });
+  document.querySelectorAll("dialog").forEach(d => d.onclick = e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
   $("form").onsubmit = e => { e.preventDefault(); if (tab === "shelf") tab = "audio"; show(); };
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; if (tab === "shelf") $("q").value = ""; show(); });
   show();
