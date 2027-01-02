@@ -1,10 +1,11 @@
-# Free Books
+# WJP E Books and Audiobooks
 
-One-file web app for free audiobooks and ebooks. No account, tracking, build step or server.
+Static web app for free audiobooks and ebooks. No account, tracking or server code.
 
 - **Audiobooks:** LibriVox recordings, streamed or downloaded from the Internet Archive.
-- **Free ebooks:** Project Gutenberg classics as EPUB, found through the Gutendex API. Use Send to Kindle to read them on a Kindle.
-- **Library loans:** Open Library search, with links to read, borrow, or look in Libby.
+- **Free ebooks:** Project Gutenberg classics as EPUB. The catalog is bundled in
+  `catalog.js`; run `python3 build_catalog.py` to refresh it. Use Send to Kindle to read them on a Kindle.
+- **Loans:** Open Library search, with links to read, borrow, or look in Libby.
 - **My shelf** and listening position are stored only in your browser. Use Back up shelf and
   Restore shelf to keep a copy or move to another device.
 
