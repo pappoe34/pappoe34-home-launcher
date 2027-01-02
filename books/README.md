@@ -14,3 +14,9 @@ Static web app for free audiobooks and ebooks. No account, tracking or server co
 
 Host this folder on Netlify. Opening `index.html` directly also works, but without the built-in reader.
 Borrowing modern books needs a free Internet Archive account or a library card (Libby).
+
+## Read along
+
+`sync.js` lines up a LibriVox narrator's pauses with the punctuation of the Gutenberg text, so the
+sentence being read can be highlighted. It runs on the device and keeps its results there. Ebooks
+without a recording can use the device's own voice.

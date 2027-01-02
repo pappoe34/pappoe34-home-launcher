@@ -126,7 +126,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
 #toggle:hover { background:#ff8668 }
 #toggle svg { fill:currentColor; width:26px; height:26px }
 .get { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 20px }
-.get a { color:#d8ccef; font-size:.88rem; min-height:32px; display:inline-flex; align-items:center }
+.get a, .get button { color:#d8ccef; font-size:.88rem; min-height:32px; display:inline-flex; align-items:center }
 @media (min-width:720px) { .deck { grid-template-columns:64px minmax(0,1fr) auto auto } .keys { grid-column:3; grid-row:1; gap:8px } #close { grid-column:4; grid-row:1 } .get { justify-content:flex-start } }
 #reader { --page:#fbfafd; --text:#231a33; --rule:#dcd6e8; width:100vw; height:100dvh; max-width:none; max-height:none; padding:0; border-radius:0; background:var(--page); color:var(--text) }
 #reader[open] { display:flex; flex-direction:column }
@@ -146,6 +146,23 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
 #text table { display:block; max-width:100%; overflow-x:auto } #text td, #text th { padding:.15em .5em; vertical-align:top; text-align:left }
 #text pre { white-space:pre-wrap } #text hr { border:0; border-top:1px solid var(--rule); margin:2em 20% }
 #text sup { font-size:.7em; line-height:0 }
+::highlight(now) { background:var(--mark); color:var(--ink2) }
+::highlight(word) { background:var(--word); color:var(--ink2) }
+#reader { --mark:#ffe08a; --word:#ffb13d; --ink2:#231a33 }
+#reader[data-theme=night] { --mark:#4b3a78; --word:#ff6b45; --ink2:#fff }
+#text .now { background:var(--mark); color:var(--ink2); border-radius:6px }
+#reader.talking #text { cursor:pointer }
+#voice { flex:none; border-top:1px solid var(--rule); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); text-align:center }
+#voice p { margin:0 0 6px; font-size:.9rem; min-height:1.3em; overflow-wrap:anywhere }
+#voice div { display:flex; justify-content:center; align-items:center; gap:6px }
+#voice button { min-width:48px; min-height:48px; border-radius:14px; display:grid; place-items:center; font-weight:700; padding:0 10px }
+#voice #talk { background:var(--coral); color:#2b0f06; border-radius:50%; width:54px; height:54px; padding:0 }
+#voice [aria-pressed=true] { background:var(--mark); color:var(--ink2) }
+#narrators { list-style:none; margin:0 0 12px; padding:0; display:grid; gap:8px }
+#listen .pickOne { width:100%; min-height:56px; text-align:left; padding:10px 14px; border-radius:14px; background:var(--soft); font-weight:700; overflow-wrap:anywhere }
+#listen .pickOne small { display:block; font-weight:400; color:var(--dim) }
+#listen h3 { margin:14px 0 8px; font-size:1.05rem } #listen p { margin:0 0 10px; color:var(--dim) }
+#voices { width:100%; min-height:48px; margin-top:8px; border-radius:12px; padding:0 10px }
 #toc ol { list-style:none; margin:0; padding:0 } #toc li button { width:100%; text-align:left; min-height:44px; padding:8px 4px; border-bottom:1px solid var(--line) }
 #toc li.sub button { padding-left:20px; color:var(--dim) }
 .choice { display:flex; gap:8px; margin-bottom:16px } .choice button { flex:1; min-height:52px; border-radius:12px; background:var(--soft); font-weight:700 }
@@ -194,11 +211,26 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   <div class="bar">
     <button id="leave" aria-label="Close book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <strong id="bookName"></strong><span id="pct"></span>
+    <button id="listenBtn" aria-label="Listen and read along"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg></button>
     <button id="tocBtn" aria-label="Contents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
     <button id="lookBtn" aria-label="Text size and colour">Aa</button>
   </div>
   <div id="far" aria-hidden="true"><i></i></div>
   <div id="scroll" tabindex="0"><article id="text"></article></div>
+  <div id="voice" hidden><p id="voiceNote" role="status"></p><div>
+    <button id="slower" aria-label="Change speed">1×</button>
+    <button id="prev" aria-label="Previous sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6v12"/></svg></button>
+    <button id="talk" aria-label="Play"></button>
+    <button id="next" aria-label="Next sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12"/></svg></button>
+    <button id="fix" aria-pressed="false">Fix sync</button>
+    <button id="find" hidden>Follow</button>
+    <button id="hush" aria-label="Stop listening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div></div>
+</dialog>
+<dialog id="listen" class="sheet" aria-labelledby="listenTitle"><div class="head"><h2 id="listenTitle">Read along</h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <h3>Human narrator</h3><p id="narratorNote"></p><ul id="narrators"></ul>
+  <h3>Your device's voice</h3><button id="robot" class="pickOne">Read aloud from here<small>Works with every ebook, and marks each word where your device supports it</small></button>
+  <select id="voices" aria-label="Voice"></select>
 </dialog>
 <dialog id="toc" class="sheet" aria-labelledby="tocTitle"><div class="head"><h2 id="tocTitle">Contents</h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ol></ol></dialog>
 <dialog id="look" class="sheet" aria-labelledby="lookTitle"><div class="head"><h2 id="lookTitle">Text</h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -215,9 +247,10 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   </div>
   <button id="close" class="round" aria-label="Close player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="seek"><span id="at">0:00</span><input id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="Position in chapter"><span id="len">0:00</span></div>
-  <div class="get"><a id="getAll" target="_blank" rel="noopener noreferrer">Download book</a><a id="getOne" target="_blank" rel="noopener noreferrer">This chapter (MP3)</a></div>
+  <div class="get"><a id="getAll" target="_blank" rel="noopener noreferrer">Download book</a><button id="alongBtn">Read along</button><a id="getOne" target="_blank" rel="noopener noreferrer">This chapter (MP3)</a></div>
   <audio id="audio" preload="metadata"></audio>
 </div></section>
+<script src="sync.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -225,6 +258,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const https = u => typeof u === "string" ? (u.startsWith("https://") ? u : u.startsWith("http://") ? "https://" + u.slice(7) : "") : "";
   const first = v => Array.isArray(v) ? v[0] : v;
+  const audio = $("audio");
   let heading = "", tab = "audio", request = 0, playRequest = 0, playing = null, lastSave = 0;
   let shelf = load("books.shelf", []);
   const progress = load("books.progress", {});
@@ -477,6 +511,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     if (b.votes) { crowd.innerHTML = STAR; crowd.append(b.rating.toFixed(1), el("small", { textContent: `from ${b.votes.toLocaleString()} ${b.ia ? "listener" : "reader"}${b.votes === 1 ? "" : "s"}` })); }
     else crowd.append(el("small", { textContent: "No reader ratings yet" }));
     const acts = el("div", { className: "acts" }, mainAction(b));
+    if (b.ia || b.id.startsWith("pg:")) acts.append(el("button", { textContent: "Read along", onclick: () => readAlong(b) }));
     if (b.ia) acts.append(el("button", { textContent: "Download", onclick: () => { $("about").close(); play(b, false); } }));
     else if (b.id.startsWith("pg:")) { if (b.epub) acts.append(link("EPUB for Kindle", b.epub)); }
     else if (b.access === "public" || b.access === "borrowable") acts.append(link("Libby", libby(b)));
@@ -530,6 +565,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       const id = c.id || (c.tagName === "A" && c.getAttribute("name"));
       if (id) e.id = "r-" + id;
       if (/cent(er|re)/i.test(c.className)) e.className = "c"; else if (/poem|stanza|verse/i.test(c.className)) e.className = "v";
+      if (/foot-?note|endnote|\btoc\b|contents/i.test(c.className + " " + c.id) && c.tagName !== "A" && !/^H\d$/.test(c.tagName)) e.dataset.quiet = "";
       if (c.colSpan > 1) e.colSpan = c.colSpan;
       if (c.tagName === "IMG") {
         const src = c.getAttribute("src") || "";
@@ -547,21 +583,22 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     return out;
   }
   const headText = h => (h.textContent.trim() || h.querySelector("img[alt]")?.alt || "").replace(/\s+/g, " ").trim();
-  async function bookText(n) {
+  async function bookText(n, keep = true) {
     const url = `pg/${n}/pg${n}-images.html`;
     const store = self.caches ? await caches.open("books-v1").catch(() => null) : null;
     const saved = await store?.match(url);
     if (saved) return saved.text();
     const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    await store?.put(url, r.clone()).catch(() => {});
+    if (keep) await store?.put(url, r.clone()).catch(() => {});
     return r.text();
   }
-  let current = null, blocks = [], readRequest = 0;
+  let current = null, currentBook = null, bookLang = "en", blocks = [], readRequest = 0;
   const pane = $("scroll");
   async function read(b) {
     const mine = ++readRequest, n = b.id.slice(3);
-    if (!/^\d+$/.test(n)) return;
+    if (!/^\d+$/.test(n)) return false;
+    hush();
     current = null;
     blocks = [];
     $("bookName").textContent = b.title;
@@ -574,10 +611,13 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     history.pushState({ reader: true }, "");
     try {
       const html = await bookText(n);
-      if (mine !== readRequest) return;
-      const body = clean(new DOMParser().parseFromString(html, "text/html").body, n);
+      if (mine !== readRequest) return false;
+      const page = new DOMParser().parseFromString(html, "text/html");
+      const body = clean(page.body, n);
+      bookLang = page.documentElement.lang || "en";
       if (body.textContent.trim().length < 200) throw new Error("empty book");
       $("text").replaceChildren(body);
+      units = null;
       blocks = [...$("text").querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, tr, pre")];
       const heads = [...$("text").querySelectorAll("h1, h2, h3, h4")].filter(h => headText(h) && !h.closest("[id^=r-pg-footer]"));
       const big = heads.filter(h => h.tagName < "H3"), list = big.length > 2 ? big : heads;
@@ -591,8 +631,10 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       keepOnShelf(b);
       place();
       pane.focus();
+      currentBook = b;
+      return true;
     } catch {
-      if (mine !== readRequest) return;
+      if (mine !== readRequest) return false;
       $("text").replaceChildren(el("p", { textContent: "Couldn't open this book here. Check your connection and try again, or read it on Project Gutenberg." }), link("Open on Project Gutenberg", b.read || `https://www.gutenberg.org/ebooks/${n}`));
     }
   }
@@ -621,6 +663,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     save("books.look", look);
     applyLook();
     spot?.scrollIntoView();
+    if (talk) { follow = true; mark(talk.unit, true); }
   }
   document.querySelectorAll("[data-size]").forEach(s => s.onclick = () => setLook({ size: Math.min(34, Math.max(14, look.size + 2 * Number(s.dataset.size))) }));
   document.querySelectorAll("#look [data-theme]").forEach(t => t.onclick = () => setLook({ theme: t.dataset.theme }));
@@ -628,22 +671,432 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   $("lookBtn").onclick = () => $("look").showModal();
   $("text").onclick = e => {
     const a = e.target.closest("a[href^='#']");
-    if (!a) return;
+    if (!a) { if (!e.target.closest("a")) tapped(e); return; }
     e.preventDefault();
     document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))?.scrollIntoView();
   };
   // The phone's Back button, Escape and the arrow all leave the book the same way.
   $("leave").onclick = () => { place(); $("reader").close(); };
   $("reader").oncancel = place;
-  window.addEventListener("popstate", () => { if ($("reader").open) place(); ["toc", "look", "reader"].forEach(d => $(d).close()); });
+  window.addEventListener("popstate", () => { if ($("reader").open) place(); ["toc", "look", "listen", "reader"].forEach(d => $(d).close()); });
   $("reader").onclose = () => {
     clearTimeout(waiting); waiting = 0;
     readRequest++;
-    current = null; blocks = [];
+    hush();
+    current = currentBook = null; blocks = [];
     $("text").replaceChildren();
     relabel();
     if (history.state?.reader) history.back();
   };
+  // ---- Read along ----
+  // talk is what is being followed: a person's recording (played by the audio element) or the device's voice.
+  let talk = null, units = null, heads = [], follow = true, fixing = false, listenRequest = 0, awake = null;
+  const fixes = load("books.sync", {}), texts = load("books.texts", {}), SPEEDS = [1, 1.25, 1.5, 0.75], BLOCK = "p,h1,h2,h3,h4,h5,h6,li,td,th,pre,blockquote,dt,dd,figcaption,div,section";
+  const marks = self.Highlight && CSS.highlights ? { now: new Highlight(), word: new Highlight() } : null;
+  if (marks) { CSS.highlights.set("now", marks.now); CSS.highlights.set("word", marks.word); marks.word.priority = 1; }
+
+  // Cuts the open book into sentences. Each unit knows its place in the page and in the count of letters.
+  function cut(root = $("text")) {
+    const units = [], heads = [];
+    let at = 0, run = null;
+    const end = () => {
+      if (!run) return;
+      const { text, nodes, box } = run, list = Sync.pieces(text), title = text.replace(/\s+/g, " ").trim();
+      run = null;
+      if (!list.length) return;
+      const heading = box.closest?.("h1,h2,h3,h4,h5,h6");
+      if (!heading && title.length < 80 && /^(chapter|book|part|section|letter|preface|introduction|prologue|epilogue|conclusion)\b|^[IVXLC]+\.?$/i.test(title)) heads.push({ title, at });
+      list.forEach((p, i) => {
+        const n = text.slice(p.from, p.to).replace(/\s+/g, " ").length;
+        units.push({ n, at, end: i === list.length - 1 ? "p" : p.end, text, from: p.from, to: p.to, nodes, box });
+        at += n;
+      });
+    };
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode: n => n.nodeType === 1 && (n.id === "r-pg-footer" || n.tagName === "SUP" || n.dataset.quiet === "") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    while (walk.nextNode()) {
+      const n = walk.currentNode;
+      if (n.nodeType === 1) {
+        if (/^H[1-6]$/.test(n.tagName)) { end(); const title = headText(n); if (title) heads.push({ title, at }); }
+        continue;
+      }
+      const box = n.parentElement?.closest(BLOCK) || root;
+      if (run && run.box !== box) end();
+      if (!run) { if (!n.data.trim()) continue; run = { text: "", nodes: [], box }; }
+      run.nodes.push({ node: n, at: run.text.length });
+      run.text += n.data;
+    }
+    end();
+    return { units, heads };
+  }
+  const ready = () => { if (!units) ({ units, heads } = cut()); };
+  const letters = (list = units) => { const u = list[list.length - 1]; return u ? u.at + u.n : 0; };
+  const unitAt = (at, list = units) => { let lo = 0, hi = list.length; while (lo < hi) { const m = (lo + hi) >> 1; if (list[m].at < at) lo = m + 1; else hi = m; } return lo; };
+  function rangeOf(u, from = u.from, to = u.to) {
+    const spot = i => { let k = u.nodes.length - 1; while (k > 0 && u.nodes[k].at > i) k--; const { node, at } = u.nodes[k]; return [node, Math.min(i - at, node.data.length)]; };
+    const range = new Range();
+    range.setStart(...spot(from)); range.setEnd(...spot(to));
+    return range;
+  }
+  function mark(i, force) {
+    if (!talk || (!force && i === talk.unit)) return;
+    talk.unit = i;
+    document.querySelectorAll("#text .now").forEach(n => n.classList.remove("now"));
+    marks?.now.clear(); marks?.word.clear();
+    const u = units[i];
+    if (!u) return;
+    const range = rangeOf(u);
+    if (marks) marks.now.add(range); else u.box.classList.add("now");
+    const box = range.getBoundingClientRect(), view = pane.getBoundingClientRect();
+    if (follow && (box.top < view.top + 20 || box.bottom > view.top + view.height * 0.75))
+      pane.scrollTo({ top: pane.scrollTop + box.top - view.top - view.height * 0.25, behavior: force || matchMedia("(prefers-reduced-motion: reduce)").matches || Math.abs(box.top - view.top) > view.height * 2 ? "auto" : "smooth" });
+  }
+  function letGo() { if (talk && follow) { follow = false; $("find").hidden = false; } }
+  for (const e of ["wheel", "touchmove"]) pane.addEventListener(e, letGo, { passive: true });
+  pane.addEventListener("keydown", e => { if (/^(Arrow(Up|Down)|Page|Home|End| )/.test(e.key)) letGo(); });
+  $("find").onclick = () => { follow = true; $("find").hidden = true; if (talk) mark(talk.unit, true); };
+  const note = text => { if ($("voiceNote").textContent !== text) $("voiceNote").textContent = text; };
+
+  function begin(state) {
+    hush();
+    ready();
+    talk = { unit: -1, ...state };
+    follow = true;
+    $("find").hidden = true;
+    $("voice").hidden = false;
+    $("fix").hidden = !talk.person;
+    $("reader").classList.add("talking");
+    controls();
+  }
+  function hush() {
+    if (!talk) return;
+    const was = talk;
+    talk = null;
+    clearInterval(was.timer);
+    if (was.person) { was.stop.abort(); audio.pause(); } else speechSynthesis.cancel();
+    setFixing(false);
+    marks?.now.clear(); marks?.word.clear();
+    document.querySelectorAll("#text .now").forEach(n => n.classList.remove("now"));
+    $("voice").hidden = true;
+    $("reader").classList.remove("talking");
+    controls();
+  }
+  function controls() {
+    const on = talk && (talk.person ? !audio.paused : talk.on);
+    $("talk").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M8 5v14l11-7z"}"/></svg>`;
+    $("talk").setAttribute("aria-label", on ? "Pause" : "Play");
+    $("slower").textContent = (look.speed || 1) + "×";
+    // Keep the screen on while following along.
+    if (on && !awake) { awake = navigator.wakeLock?.request("screen").catch(() => null) || null; }
+    else if (!on && awake) { awake.then(l => l?.release()).catch(() => {}); awake = null; }
+  }
+  audio.addEventListener("play", controls);
+  audio.addEventListener("pause", controls);
+
+  // A person's recording. Starts at the audiobook's own place, or at the page being read.
+  async function narrate(b, here) {
+    const book = current;
+    ready();
+    const spot = here ? unitOnScreen() : -1;
+    if (playing?.id !== b.id) await play(b, false); else audio.pause();
+    if (current !== book || playing?.id !== b.id) { if (current === book) $("narratorNote").textContent = "Couldn't open that recording. Try another."; return; }
+    $("listen").close();
+    begin({ person: true, ia: b.ia, stop: new AbortController(), plan: playing.plan = Sync.chapters(playing.tracks, heads, letters()) });
+    const t = talk;
+    if (here && units[spot]?.at > 0) {
+      const i = trackOf(spot);
+      if (i >= 0) { playing.index = i; t.goto = spot; chapter(i, Math.max(0, span(i).guess[spot - span(i).from] || 0)); }
+      else { chapter(playing.index, audio.currentTime || progress[b.id]?.time || 0); }
+    } else { audio.playbackRate = look.speed || 1; audio.play().catch(() => {}); tune(); }
+    if (talk === t) t.timer = setInterval(tick, 100);
+  }
+  // Which units a recording covers: { from, to, loose, guess }.
+  function span(i) {
+    const { plan } = talk, track = playing.tracks[i], total = letters(), mine = fixes[talk.ia + "|" + i + "|" + current] || [];
+    let a, b, start = 0, stop = 1, room = 0;
+    if (plan) {
+      a = heads[plan[i].from].at; b = plan[i].to < heads.length ? heads[plan[i].to].at : total;
+      if (plan[i].parts > 1) { ({ start, stop } = plan[i]); room = 0.2 / plan[i].parts; }
+    } else {
+      // No chapters to go by: place the recording by its share of the whole.
+      const all = playing.tracks.reduce((n, t) => n + t.length, 0) || 1, before = playing.tracks.slice(0, i).reduce((n, t) => n + t.length, 0);
+      a = 0; b = total; start = before / all; stop = (before + track.length) / all; room = Math.min(0.05, (stop - start) / 2);
+    }
+    let from = unitAt(a + (b - a) * start), to = unitAt(a + (b - a) * stop), lead = 0, tail = 0;
+    const off = mine.find(f => f.unit < from || f.unit >= to);
+    if (off) {
+      // The listener showed this recording is elsewhere in the text: measure from there at a usual reading pace.
+      const at = units[off.unit].at;
+      from = unitAt(at - off.time * 14.5); to = unitAt(at + (track.length - off.time) * 14.5);
+      start = stop = 0.5; a = 0; b = total; room = track.length * 2 / total;
+    }
+    if (room) {
+      const wide = (b - a) * room, f = start ? unitAt(units[from].at - wide) : from, e = stop < 1 ? unitAt((units[to] || { at: total }).at + wide) : to;
+      lead = 2 * (from - f); tail = 2 * (e - to); from = f; to = e;
+    }
+    while (to > from + 1 && units[to - 1].end !== "p") to++;
+    const some = units.slice(from, to), fix = mine.filter(f => f.unit >= from && f.unit < to).map(f => ({ unit: f.unit - from, time: f.time }));
+    const inner = Sync.guess(some.slice(lead >> 1, some.length - (tail >> 1)), track.length || 600, fix.map(f => ({ ...f, unit: f.unit - (lead >> 1) })).filter(f => f.unit >= 0 && f.unit < some.length - (tail >> 1) - (lead >> 1)));
+    const guess = some.map((u, k) => k < lead >> 1 ? -1 : inner[k - (lead >> 1)] ?? Infinity);
+    return { from, to, some, fix, loose: [Math.min(lead, some.length - 1), Math.min(tail, some.length - 1)], guess };
+  }
+  function trackOf(unit) {
+    let best = -1;
+    for (let i = 0; i < playing.tracks.length; i++) {
+      const s = span(i), t = s.guess[unit - s.from];
+      if (unit >= s.from && unit < s.to && t >= 0 && t < Infinity) { best = i; break; }
+    }
+    return best;
+  }
+  // Lines up the recording now playing. Shows a rough guess until its pauses are known.
+  async function tune() {
+    const t = talk, i = playing.index, s = span(i);
+    if (!s.some.length) return;
+    t.index = i; t.from = s.from; t.times = s.guess; t.sure = false;
+    t.unit = -1;
+    note("Matching the voice to the text…");
+    try {
+      const { gaps, length } = await listenTo(playing.tracks[i], t.stop.signal);
+      if (talk !== t || playing?.index !== i) return;
+      t.times = Sync.align(s.some, gaps, length, s.fix, s.loose);
+      t.sure = true;
+      if (t.goto >= 0) {
+        // Started from a rough guess: move to the exact sentence unless the listener has moved on.
+        const time = t.times[t.goto - t.from];
+        if (time >= 0 && time < Infinity && Math.abs(time - audio.currentTime) > 1.5) audio.currentTime = time;
+      }
+      note(t.times.score > 0.78 && playing.tracks[i].length > 240 && !(t.plan?.[i].parts > 1) ? "This recording may use a different translation. If it drifts, open Read along from the audiobook instead." : t.plan || s.fix.length ? "Tap a sentence to jump there" : "Lost? Tap Fix sync");
+    } catch (e) {
+      if (talk === t && playing?.index === i) note("Following at a rough pace. Use Fix sync if it drifts.");
+    }
+    t.goto = -1;
+  }
+  // Finds the pauses in a recording. Kept on the device, so each chapter is only analysed once.
+  async function listenTo(track, signal) {
+    const key = "pauses/" + encodeURIComponent(track.url), store = self.caches ? await caches.open("sync-v1").catch(() => null) : null;
+    const saved = await store?.match(key);
+    if (saved) return saved.json();
+    const r = await fetch(track.url, { signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    let Ctx = self.OfflineAudioContext || self.webkitOfflineAudioContext, ctx;
+    for (const rate of [8000, 22050, 44100]) { try { ctx = new Ctx(1, 1, rate); break; } catch { /* rate not supported here */ } }
+    // Decoded a few minutes at a time: a whole chapter would not fit in a phone's memory.
+    const head = bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51 ? 10 + (bytes[6] << 21 | bytes[7] << 14 | bytes[8] << 7 | bytes[9]) : 0;
+    const size = 1.5e6, full = bytes.length - head, parts = [];
+    let sum = 0;
+    for (let at = head; at < bytes.length; at += size) {
+      if (signal.aborted) throw new Error("stopped");
+      if (bytes.length - at < 2000) break;
+      const sound = await ctx.decodeAudioData(bytes.slice(at, at + size).buffer);
+      parts.push({ share: (at - head) / full, start: sum, level: Sync.loudness(sound.getChannelData(0), sound.sampleRate) });
+      sum += sound.duration;
+    }
+    const length = sum, level = new Float32Array(Math.ceil(length / Sync.STEP) + 200).fill(-90);
+    for (const p of parts) { const even = p.share * length; level.set(p.level, Math.round((Math.abs(even - p.start) < 1.5 ? even : p.start) / Sync.STEP)); }
+    const found = { length, gaps: Sync.pauses(level.subarray(0, Math.floor(length / Sync.STEP))).map(g => ({ from: +g.from.toFixed(2), to: +g.to.toFixed(2) })) };
+    await store?.put(key, new Response(JSON.stringify(found))).catch(() => {});
+    return found;
+  }
+  function tick() {
+    if (!talk?.times || audio.readyState < 1 || talk.index !== playing?.index) return;
+    const now = audio.currentTime + 0.08, { times } = talk;
+    let lo = 0, hi = times.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (times[m] <= now) lo = m + 1; else hi = m; }
+    const i = lo - 1;
+    mark(i < 0 || times[i] < 0 || now > (times.end ?? Infinity) + 1 ? -1 : talk.from + i);
+    // Get the next chapter ready so the highlight doesn't pause between chapters.
+    const next = playing.tracks[playing.index + 1];
+    if (next && talk.sure && talk.ready !== playing.index && audio.duration - audio.currentTime < 60) { talk.ready = playing.index; listenTo(next, talk.stop.signal).catch(() => {}); }
+  }
+
+  // The device's own voice, one sentence at a time.
+  function speak(i) {
+    const t = talk;
+    while (units[i] && !/[\p{L}\p{N}]/u.test(units[i].text.slice(units[i].from, units[i].to))) i++;
+    if (!units[i]) return hush();
+    const u = units[i], say = new SpeechSynthesisUtterance(u.text.slice(u.from, u.to).replace(/\s/g, " "));
+    const voice = speechSynthesis.getVoices().find(v => v.voiceURI === look.voice) || bestVoice();
+    if (voice) say.voice = voice;
+    say.lang = voice?.lang || bookLang;
+    say.rate = look.speed || 1;
+    const turn = t.turn = (t.turn || 0) + 1, mine = () => talk === t && t.turn === turn;
+    t.on = true;
+    t.say = say; // some browsers drop the events of an utterance nobody holds on to
+    say.onboundary = e => {
+      if (!mine() || !marks || (e.name && e.name !== "word")) return;
+      const len = e.charLength || /^[^\s]*/.exec(say.text.slice(e.charIndex))[0].length;
+      marks.word.clear();
+      marks.word.add(rangeOf(u, u.from + e.charIndex, Math.min(u.to, u.from + e.charIndex + len)));
+    };
+    say.onend = () => { if (mine() && t.on) speak(i + 1); };
+    say.onerror = e => { if (mine() && !/interrupted|canceled/.test(e.error)) { t.on = false; controls(); note("Your device's voice stopped. Press play to try again."); } };
+    mark(i);
+    speechSynthesis.speak(say);
+    controls();
+  }
+  function bestVoice() {
+    const lang = bookLang.slice(0, 2).toLowerCase(), all = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(lang));
+    return all.find(v => /natural|premium|enhanced|neural/i.test(v.name)) || all.find(v => v.default) || all[0];
+  }
+  function go(i) {
+    if (!units[i]) return;
+    follow = true; $("find").hidden = true;
+    if (!talk.person) { speechSynthesis.cancel(); return speak(i); }
+    const time = talk.times?.[i - talk.from];
+    if (time >= 0 && time < Infinity) { audio.currentTime = time + 0.01; talk.goto = -1; tick(); audio.play().catch(() => {}); return; }
+    const other = trackOf(i);
+    if (other < 0) return note("The narrator doesn't read this part.");
+    const s = span(other);
+    talk.goto = i;
+    chapter(other, s.guess[i - s.from]);
+  }
+  function unitOnScreen() {
+    const top = pane.getBoundingClientRect().top + 2;
+    let lo = 0, hi = units.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (rangeOf(units[m]).getBoundingClientRect().bottom > top) hi = m; else lo = m + 1; }
+    return lo;
+  }
+  function tapped(e) {
+    if (!talk || !getSelection().isCollapsed) return;
+    const p = document.caretPositionFromPoint?.(e.clientX, e.clientY), q = p ? null : document.caretRangeFromPoint?.(e.clientX, e.clientY);
+    const node = p?.offsetNode || q?.startContainer, offset = p?.offset ?? q?.startOffset ?? 0;
+    if (!node) return;
+    const i = units.findIndex(u => { const n = u.nodes.find(x => x.node === node); return n && n.at + offset < u.to && n.at + offset >= u.from - 1; });
+    if (i < 0) return;
+    if (!fixing) return go(i);
+    const key = talk.ia + "|" + playing.index + "|" + current, time = audio.currentTime;
+    // A new correction replaces any that contradict it.
+    fixes[key] = [...(fixes[key] || []).filter(f => (f.unit - i) * (f.time - time) > 0), { unit: i, time }].slice(-6);
+    save("books.sync", fixes);
+    setFixing(false);
+    talk.goto = -1;
+    tune();
+  }
+  function setFixing(on) {
+    fixing = on;
+    $("fix").setAttribute("aria-pressed", String(on));
+    if (talk) note(on ? "Tap the sentence you're hearing right now" : "Tap a sentence to jump there");
+  }
+  $("fix").onclick = () => setFixing(!fixing);
+  $("hush").onclick = hush;
+  $("prev").onclick = () => go(Math.max(0, talk.unit - 1));
+  $("next").onclick = () => go(talk.unit + 1);
+  $("talk").onclick = () => {
+    if (talk.person) return audio.paused ? audio.play().catch(() => {}) : audio.pause();
+    if (!talk.on) return speak(Math.max(0, talk.unit));
+    talk.on = false; talk.turn++;
+    speechSynthesis.cancel();
+    controls();
+  };
+  $("slower").onclick = () => {
+    look.speed = SPEEDS[(SPEEDS.indexOf(look.speed || 1) + 1) % SPEEDS.length];
+    save("books.look", look);
+    audio.playbackRate = audio.defaultPlaybackRate = look.speed;
+    if (!talk.person && talk.on) { speechSynthesis.cancel(); speak(talk.unit); }
+    controls();
+  };
+
+  // Finding the recording of a text, or the text of a recording.
+  const bare = t => t.replace(/\(.*?\)|\[.*?\]|\b(version|ver\.?)\s*\d+/gi, " ").split(/[;:]|,? or,/)[0].replace(/^\W+/, "");
+  const family = a => fold((/,/.test(a) ? a.split(",")[0] : a.trim().split(/\s+/).pop()) || "");
+  async function recordings(b) {
+    const w = (fold(bare(b.title)).match(/[a-z0-9]{3,}/g) || []).filter(x => !/^(the|and|with|for|from)$/.test(x)).slice(0, 6), who = (family(b.author).match(/[a-z0-9]+/g) || []).pop();
+    if (!w.length) return [];
+    const p = new URLSearchParams({ q: ["collection:librivoxaudio", ...w.map(x => `title:"${x}"`), ...(who ? [`creator:"${who}"`] : [])].join(" AND "), rows: 12, output: "json" });
+    ["identifier", "title", "creator", "downloads"].forEach(f => p.append("fl[]", f));
+    p.append("sort[]", "downloads desc");
+    const docs = (await getJSON("https://archive.org/advancedsearch.php?" + p)).response.docs;
+    return docs.map(d => ({ id: "ia:" + d.identifier, ia: d.identifier, title: first(d.title), author: [].concat(d.creator || []).join(", "), note: "Free audiobook", cover: `https://archive.org/services/img/${encodeURIComponent(d.identifier)}` }))
+      .filter(d => near(bare(d.title), bare(b.title)) > 0.5).slice(0, 5);
+  }
+  const near = (a, b) => { const x = new Set(fold(a).match(/[a-z0-9]+/g)), y = new Set(fold(b).match(/[a-z0-9]+/g)); let n = 0; for (const w of x) if (y.has(w)) n++; return n / Math.max(1, x.size + y.size - n); };
+  async function textOf(b) {
+    const { books, rank } = await loadCatalog(), who = family(b.author);
+    const found = [], want = fold(bare(b.title)).match(/[a-z0-9]+/g) || [];
+    for (const { b: [n, title, author, lang] } of books) {
+      if (lang || (who && !/^(unknown|various|anonymous)$/.test(who) && !fold(author).includes(who))) continue;
+      // Editions often add a long subtitle, so a title that contains the whole recording title also counts.
+      const like = Math.max(near(bare(title), bare(b.title)), want.length > 2 && want.every(w => fold(title).includes(w)) ? 0.8 : 0);
+      if (like > 0.5) found.push({ n, title, author, like: like + (rank.has(n) ? 0.05 : 0) });
+    }
+    const list = found.sort((x, y) => y.like - x.like).filter(x => x.like > found[0].like - 0.3).slice(0, 5);
+    if (!list.length) return null;
+    const x = list.length > 1 ? list.find(x => x.n === texts[b.ia]) || await sameEdition(b, list) : list[0];
+    return { id: "pg:" + x.n, title: x.title, author: x.author, note: "Free ebook", epub: `https://www.gutenberg.org/ebooks/${x.n}.epub3.images`, read: `https://www.gutenberg.org/ebooks/${x.n}.html.images`, cover: `https://www.gutenberg.org/cache/epub/${x.n}/pg${x.n}.cover.medium.jpg` };
+  }
+  // A book can have several translations. The one being read is the one whose punctuation fits the narrator's pauses.
+  async function sameEdition(b, list) {
+    try {
+      const tracks = tracksOf(await getJSON("https://archive.org/metadata/" + encodeURIComponent(b.ia)), b);
+      const fair = tracks.map((t, i) => ({ ...t, i })).filter(t => t.length > 240), probe = fair.sort((x, y) => x.length - y.length)[0];
+      const { gaps, length } = await listenTo(probe, AbortSignal.timeout(60000));
+      const scores = await Promise.all(list.map(async x => {
+        try {
+          const { units, heads } = cut(clean(new DOMParser().parseFromString(await bookText(x.n, false), "text/html").body, x.n)), total = letters(units);
+          const p = Sync.chapters(tracks, heads, total)?.[probe.i];
+          if (!p || p.parts > 1) return 9;
+          const some = units.slice(unitAt(heads[p.from].at, units), p.to < heads.length ? unitAt(heads[p.to].at, units) : units.length);
+          return some.length ? Sync.align(some, gaps, length).score ?? 9 : 9;
+        } catch { return 9; }
+      }));
+      const low = Math.min(...scores);
+      if (low === 9) return list[0];
+      const x = list[scores.indexOf(low)];
+      texts[b.ia] = x.n;
+      save("books.texts", texts);
+      return x;
+    } catch { return list[0]; }
+  }
+  async function readAlong(b) {
+    if (b.ia) {
+      const say = text => { const s = $("about").open ? $("about").querySelector("#story") : $("status"); s.textContent = text; };
+      let text;
+      say("Finding the matching text…");
+      try { text = await textOf(b); } catch { return say("Couldn't load the book list. Check your connection."); }
+      if (!text) return say("No matching free text for this recording, so it can't be read along. You can still play it.");
+      $("about").close();
+      if (await read(text)) narrate(b, false);
+    } else {
+      $("about").close();
+      if (await read(b)) openListen();
+    }
+  }
+  async function openListen() {
+    const b = currentBook, mine = ++listenRequest;
+    if (!b) return;
+    $("narrators").replaceChildren();
+    $("narratorNote").textContent = "Looking for recordings…";
+    $("robot").hidden = $("voices").hidden = !("speechSynthesis" in self);
+    listVoices();
+    $("listen").showModal();
+    try {
+      const found = await recordings(b);
+      if (mine !== listenRequest) return;
+      $("narratorNote").textContent = found.length ? "The highlight follows the narrator. Each chapter is checked once, which downloads it a second time." : "No free recording of this book.";
+      $("narrators").replaceChildren(...found.map(d => el("li", {}, el("button", { className: "pickOne", onclick: () => { $("narratorNote").textContent = "Opening…"; keepOnShelf(d); narrate(d, true); } }, d.title, el("small", { textContent: d.author })))));
+    } catch { if (mine === listenRequest) $("narratorNote").textContent = "Couldn't look for recordings. Check your connection."; }
+  }
+  function listVoices() {
+    if (!("speechSynthesis" in self)) return;
+    const all = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(bookLang.slice(0, 2).toLowerCase())), pick = all.find(v => v.voiceURI === look.voice) || bestVoice();
+    $("voices").replaceChildren(...all.map(v => el("option", { value: v.voiceURI, textContent: v.name, selected: v === pick })));
+    $("voices").hidden = !all.length;
+  }
+  if ("speechSynthesis" in self) speechSynthesis.addEventListener?.("voiceschanged", listVoices);
+  $("voices").onchange = e => { look.voice = e.target.value; save("books.look", look); };
+  $("robot").onclick = () => {
+    ready();
+    const at = unitOnScreen();
+    $("listen").close();
+    audio.pause();
+    begin({ person: false });
+    note("Tap a sentence to jump there");
+    speak(at);
+  };
+  $("listenBtn").onclick = openListen;
+  $("alongBtn").onclick = () => { if (playing) { audio.pause(); readAlong(playing.book); } };
+
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
   const COVERS = ["#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#334155"];
@@ -682,7 +1135,6 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     }
   }
 
-  const audio = $("audio");
   function remember(force) {
     if (!playing || audio.readyState < 1 || (!force && Date.now() - lastSave < 5000)) return;
     lastSave = Date.now();
@@ -694,7 +1146,18 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     $("chapters").value = String(i);
     audio.src = $("getOne").href = playing.tracks[i].url;
     audio.onloadedmetadata = () => { if (time) audio.currentTime = time; };
+    audio.playbackRate = audio.defaultPlaybackRate = look.speed || 1;
     if (start) audio.play().catch(() => { /* autoplay refused: the visible controls still work */ });
+    if (talk?.person) tune();
+  }
+  function tracksOf(d, b) {
+    // Each chapter exists in several bitrates: use one format so none repeats.
+    const files = d.files || [];
+    const pick = ["64Kbps MP3", "128Kbps MP3", "VBR MP3"].map(f => files.filter(x => x.format === f)).find(x => x.length);
+    if (!pick) throw new Error("no audio");
+    pick.sort((x, y) => (parseInt(x.track) || 0) - (parseInt(y.track) || 0) || x.name.localeCompare(y.name, undefined, { numeric: true }));
+    return pick.map(f => ({ title: f.title || f.name, length: seconds(f.length), size: Number(f.size) || 0, format: f.format,
+      url: `https://archive.org/download/${encodeURIComponent(b.ia)}/${f.name.split("/").map(encodeURIComponent).join("/")}` }));
   }
   async function play(b, start = true) {
     const mine = ++playRequest;
@@ -702,20 +1165,16 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     try {
       const d = await getJSON("https://archive.org/metadata/" + encodeURIComponent(b.ia));
       if (mine !== playRequest) return;
-      // Each chapter exists in several bitrates: use one format so none repeats.
-      const files = d.files || [];
-      const pick = ["64Kbps MP3", "128Kbps MP3", "VBR MP3"].map(f => files.filter(x => x.format === f)).find(x => x.length);
-      if (!pick) throw new Error("no audio");
-      pick.sort((x, y) => (parseInt(x.track) || 0) - (parseInt(y.track) || 0) || x.name.localeCompare(y.name, undefined, { numeric: true }));
+      const tracks = tracksOf(d, b);
       remember(true);
-      playing = { id: b.id, index: 0, tracks: pick.map(f => ({ title: f.title || f.name,
-        url: `https://archive.org/download/${encodeURIComponent(b.ia)}/${f.name.split("/").map(encodeURIComponent).join("/")}` })) };
+      if (talk?.person && talk.ia !== b.ia) hush();
+      playing = { id: b.id, book: b, index: 0, tracks };
       $("chapters").replaceChildren(...playing.tracks.map((t, i) => el("option", { value: i, textContent: `${i + 1}. ${t.title}` })));
       $("now").textContent = b.title;
       $("art").src = b.cover;
-      const mb = Math.round(pick.reduce((n, f) => n + (Number(f.size) || 0), 0) / 1e6);
+      const mb = Math.round(tracks.reduce((n, t) => n + t.size, 0) / 1e6);
       $("getAll").textContent = `Download book (${mb ? mb + " MB " : ""}ZIP)`;
-      $("getAll").href = `https://archive.org/compress/${encodeURIComponent(b.ia)}/formats=${encodeURIComponent(pick[0].format.toUpperCase())}&file=/${encodeURIComponent(b.ia)}.zip`;
+      $("getAll").href = `https://archive.org/compress/${encodeURIComponent(b.ia)}/formats=${encodeURIComponent(tracks[0].format.toUpperCase())}&file=/${encodeURIComponent(b.ia)}.zip`;
       $("player").hidden = false;
       $("status").textContent = heading;
       const p = progress[b.id];
@@ -724,6 +1183,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       if (mine === playRequest) $("status").textContent = "Couldn't open that audiobook. Try another recording.";
     }
   }
+  const seconds = l => String(l || 0).split(":").reduce((n, x) => n * 60 + (Number(x) || 0), 0);
   const clock = t => {
     t = Math.floor(t || 0);
     const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, pad = n => String(n).padStart(2, "0");
@@ -764,6 +1224,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   $("close").onclick = () => {
     playRequest++;
     remember(true);
+    if (talk?.person) hush();
     playing = null;
     audio.pause(); audio.removeAttribute("src"); audio.load();
     $("player").hidden = true;

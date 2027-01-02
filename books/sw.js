@@ -1,7 +1,7 @@
 // Keeps the app and every opened book available offline.
 const SHELL = "shell-v1", BOOKS = "books-v1";
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(["./", "bricolage.woff2", "manifest.webmanifest", "icon-192.png"])));
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(["./", "sync.js", "bricolage.woff2", "manifest.webmanifest", "icon-192.png"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
