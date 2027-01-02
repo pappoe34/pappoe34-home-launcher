@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <!-- The page can only talk to its own files, Project Gutenberg, Open Library and the Internet Archive. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://openlibrary.org https://archive.org https://*.archive.org; manifest-src 'self'; font-src 'self'; worker-src 'self'; img-src 'self' https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://openlibrary.org https://archive.org https://*.archive.org https://huggingface.co https://*.hf.co; manifest-src 'self'; font-src 'self'; worker-src 'self'; img-src 'self' https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -163,6 +163,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
 #listen .pickOne small { display:block; font-weight:400; color:var(--dim) }
 #listen h3 { margin:14px 0 8px; font-size:1.05rem } #listen p { margin:0 0 10px; color:var(--dim) }
 #voices { width:100%; min-height:48px; margin-top:8px; border-radius:12px; padding:0 10px }
+#text .soon { color:inherit; opacity:.45 }
 #toc ol { list-style:none; margin:0; padding:0 } #toc li button { width:100%; text-align:left; min-height:44px; padding:8px 4px; border-bottom:1px solid var(--line) }
 #toc li.sub button { padding-left:20px; color:var(--dim) }
 .choice { display:flex; gap:8px; margin-bottom:16px } .choice button { flex:1; min-height:52px; border-radius:12px; background:var(--soft); font-weight:700 }
@@ -247,7 +248,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   </div>
   <button id="close" class="round" aria-label="Close player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="seek"><span id="at">0:00</span><input id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="Position in chapter"><span id="len">0:00</span></div>
-  <div class="get"><a id="getAll" target="_blank" rel="noopener noreferrer">Download book</a><button id="alongBtn">Read along</button><a id="getOne" target="_blank" rel="noopener noreferrer">This chapter (MP3)</a></div>
+  <div class="get"><a id="getAll" target="_blank" rel="noopener noreferrer">Download book</a><button id="alongBtn">Read along</button><button id="scriptBtn">Transcript</button><a id="getOne" target="_blank" rel="noopener noreferrer">This chapter (MP3)</a></div>
   <audio id="audio" preload="metadata"></audio>
 </div></section>
 <script src="sync.js"></script>
@@ -599,6 +600,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     const mine = ++readRequest, n = b.id.slice(3);
     if (!/^\d+$/.test(n)) return false;
     hush();
+    $("listenBtn").hidden = false;
     current = null;
     blocks = [];
     $("bookName").textContent = b.title;
@@ -764,7 +766,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     follow = true;
     $("find").hidden = true;
     $("voice").hidden = false;
-    $("fix").hidden = !talk.person;
+    $("fix").hidden = !talk.person || !!talk.script;
     $("reader").classList.add("talking");
     controls();
   }
@@ -850,6 +852,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   }
   // Lines up the recording now playing. Shows a rough guess until its pauses are known.
   async function tune() {
+    if (talk.script) return writeDown();
     const t = talk, i = playing.index, s = span(i);
     if (!s.some.length) return;
     t.index = i; t.from = s.from; t.times = s.guess; t.sure = false;
@@ -871,30 +874,45 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     }
     t.goto = -1;
   }
-  // Finds the pauses in a recording. Kept on the device, so each chapter is only analysed once.
-  async function listenTo(track, signal) {
-    const key = "pauses/" + encodeURIComponent(track.url), store = self.caches ? await caches.open("sync-v1").catch(() => null) : null;
-    const saved = await store?.match(key);
-    if (saved) return saved.json();
+  async function sound(track, signal) {
     const r = await fetch(track.url, { signal });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const bytes = new Uint8Array(await r.arrayBuffer());
-    let Ctx = self.OfflineAudioContext || self.webkitOfflineAudioContext, ctx;
-    for (const rate of [8000, 22050, 44100]) { try { ctx = new Ctx(1, 1, rate); break; } catch { /* rate not supported here */ } }
+    return { bytes, head: bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51 ? 10 + (bytes[6] << 21 | bytes[7] << 14 | bytes[8] << 7 | bytes[9]) : 0 };
+  }
+  function decoder(rates) {
+    const Ctx = self.OfflineAudioContext || self.webkitOfflineAudioContext;
+    for (const rate of rates) { try { return new Ctx(1, 1, rate); } catch { /* rate not supported here */ } }
+    throw new Error("no decoder");
+  }
+  // The next place an MP3 frame starts, so a file can be decoded from the middle.
+  function frame(bytes, at) {
+    for (let i = Math.max(0, Math.floor(at)); i < bytes.length - 3; i++)
+      if (bytes[i] === 255 && (bytes[i + 1] & 0xe6) === 0xe2 && (bytes[i + 2] >> 4) % 15 && (bytes[i + 2] & 12) !== 12) return i;
+    return Math.floor(at);
+  }
+  async function pausesIn({ bytes, head }, signal) {
+    const ctx = decoder([8000, 22050, 44100]);
     // Decoded a few minutes at a time: a whole chapter would not fit in a phone's memory.
-    const head = bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51 ? 10 + (bytes[6] << 21 | bytes[7] << 14 | bytes[8] << 7 | bytes[9]) : 0;
     const size = 1.5e6, full = bytes.length - head, parts = [];
     let sum = 0;
     for (let at = head; at < bytes.length; at += size) {
       if (signal.aborted) throw new Error("stopped");
       if (bytes.length - at < 2000) break;
-      const sound = await ctx.decodeAudioData(bytes.slice(at, at + size).buffer);
-      parts.push({ share: (at - head) / full, start: sum, level: Sync.loudness(sound.getChannelData(0), sound.sampleRate) });
-      sum += sound.duration;
+      const part = await ctx.decodeAudioData(bytes.slice(frame(bytes, at), at + size).buffer);
+      parts.push({ share: (at - head) / full, start: sum, level: Sync.loudness(part.getChannelData(0), part.sampleRate) });
+      sum += part.duration;
     }
     const length = sum, level = new Float32Array(Math.ceil(length / Sync.STEP) + 200).fill(-90);
     for (const p of parts) { const even = p.share * length; level.set(p.level, Math.round((Math.abs(even - p.start) < 1.5 ? even : p.start) / Sync.STEP)); }
-    const found = { length, gaps: Sync.pauses(level.subarray(0, Math.floor(length / Sync.STEP))).map(g => ({ from: +g.from.toFixed(2), to: +g.to.toFixed(2) })) };
+    return { length, gaps: Sync.pauses(level.subarray(0, Math.floor(length / Sync.STEP))).map(g => ({ from: +g.from.toFixed(2), to: +g.to.toFixed(2) })) };
+  }
+  // Finds the pauses in a recording. Kept on the device, so each chapter is only analysed once.
+  async function listenTo(track, signal) {
+    const key = "pauses/" + encodeURIComponent(track.url), store = self.caches ? await caches.open("sync-v1").catch(() => null) : null;
+    const saved = await store?.match(key);
+    if (saved) return saved.json();
+    const found = await pausesIn(await sound(track, signal), signal);
     await store?.put(key, new Response(JSON.stringify(found))).catch(() => {});
     return found;
   }
@@ -908,6 +926,149 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     // Get the next chapter ready so the highlight doesn't pause between chapters.
     const next = playing.tracks[playing.index + 1];
     if (next && talk.sure && talk.ready !== playing.index && audio.duration - audio.currentTime < 60) { talk.ready = playing.index; listenTo(next, talk.stop.signal).catch(() => {}); }
+  }
+
+  // ---- Transcript: for recordings with no free text, the device listens and writes the words down ----
+  const MODEL = "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/", MODEL_FILES = [
+    ["onnx/encoder_model_quantized.onnx", 7937661, "c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a"],
+    ["onnx/decoder_model_merged_quantized.onnx", 20243286, "eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367"],
+    ["tokenizer.json", 3761754, "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f"]];
+  let ears = null;
+  // Downloads the speech model once (28 MB), checks it is the expected file, and keeps it on the device.
+  async function modelFile([name, , sum], got) {
+    const store = self.caches ? await caches.open("hear-v1").catch(() => null) : null, saved = await store?.match(MODEL + name);
+    if (saved) return saved.arrayBuffer();
+    const r = await fetch(MODEL + name);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const parts = [], reader = r.body.getReader();
+    for (let x; !(x = await reader.read()).done;) { parts.push(x.value); got(x.value.length); }
+    const data = await new Blob(parts).arrayBuffer();
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].map(x => x.toString(16).padStart(2, "0")).join("");
+    if (hash !== sum) throw new Error("unexpected file");
+    await store?.put(MODEL + name, new Response(data)).catch(() => {});
+    return data;
+  }
+  function startEars(progress) {
+    return ears ??= (async () => {
+      const total = MODEL_FILES.reduce((n, f) => n + f[1], 0);
+      let have = 0;
+      const [encoder, decoder, words] = await Promise.all(MODEL_FILES.map(f => modelFile(f, n => progress((have += n) / total))));
+      const worker = new Worker("hear.js"), waiting = new Map();
+      let count = 0;
+      const ask = (message, move) => new Promise((ok, no) => { waiting.set(message.id = ++count, { ok, no }); worker.postMessage(message, move); });
+      worker.onmessage = ({ data }) => { const w = waiting.get(data.id); waiting.delete(data.id); if (data.error) w?.no(new Error(data.error)); else w?.ok(data.text); };
+      worker.onerror = () => { ears = null; for (const w of waiting.values()) w.no(new Error("worker failed")); };
+      await ask({ open: { layers: 6, heads: 8, width: 36, encoder, decoder, words: JSON.parse(new TextDecoder().decode(words)) } }, [encoder, decoder]);
+      return samples => ask({ samples }, [samples.buffer]);
+    })().catch(e => { ears = null; throw e; });
+  }
+  async function transcript(b) {
+    const say = text => { const s = $("about").open ? $("about").querySelector("#story") : $("status"); s.textContent = text; }, mine = ++readRequest;
+    hush();
+    if (playing?.id !== b.id) { say("Opening…"); await play(b, false); }
+    if (mine !== readRequest) return;
+    if (playing?.id !== b.id) return say("Couldn't open that recording. Try another.");
+    if (playing.lang && !/^en/i.test(playing.lang)) return say("No free text for this recording, and transcripts only work in English. You can still play it.");
+    $("about").close();
+    keepOnShelf(b);
+    current = b.id; currentBook = null; blocks = []; units = []; heads = []; bookLang = "en";
+    $("bookName").textContent = b.title;
+    $("pct").textContent = "";
+    $("far").firstElementChild.style.width = "0";
+    $("listenBtn").hidden = true;
+    $("tocBtn").hidden = playing.tracks.length < 2;
+    $("toc").querySelector("ol").replaceChildren(...playing.tracks.map((t, i) => el("li", {}, el("button", { textContent: t.title, onclick: () => { $("toc").close(); chapter(i); } }))));
+    applyLook();
+    if (!$("reader").open) { $("reader").showModal(); history.pushState({ reader: true }, ""); }
+    begin({ person: true, script: true, ia: b.ia, stop: new AbortController() });
+    talk.timer = setInterval(tick, 100);
+    writeDown();
+  }
+  // Cuts a recording at its pauses into stretches of a few seconds: [{ from, to, gap }].
+  function stretches(gaps, length) {
+    const out = [];
+    let from = 0;
+    const add = (to, gap) => { const n = Math.ceil((to - from) / 24); for (let i = 0; i < n; i++) out.push({ from: from + (to - from) * i / n, to: from + (to - from) * (i + 1) / n, gap: i === n - 1 ? gap : 0 }); from = to; };
+    for (const g of gaps) {
+      const long = g.to - g.from, at = (g.from + g.to) / 2, took = at - from;
+      if ((took > 3 && long > 0.45) || (took > 9 && long > 0.2) || took > 14) add(at, long);
+    }
+    if (length - from > 0.5) add(length, 0);
+    return out;
+  }
+  async function writeDown() {
+    const t = talk, i = playing.index, track = playing.tracks[i], here = () => talk === t && playing?.index === i && !t.stop.signal.aborted;
+    t.index = i; t.from = 0; t.times = []; t.unit = -1;
+    units = [];
+    marks?.now.clear();
+    pane.scrollTop = 0;
+    $("text").replaceChildren(el("h2", { textContent: track.title }), el("p", { className: "soon", textContent: "Written by your device as it listens, so expect the odd wrong word." }));
+    const key = "words/" + encodeURIComponent(track.url), store = self.caches ? await caches.open("sync-v1").catch(() => null) : null;
+    try {
+      const old = await (await store?.match(key))?.json();
+      if (!here()) return;
+      let parts = old?.parts, gaps = old?.gaps, file = null;
+      const left = () => parts.filter(p => p.text === undefined);
+      if (!parts || left().length) {
+        note("Getting the chapter…");
+        file = await sound(track, t.stop.signal);
+        if (!parts) { const found = await pausesIn(file, t.stop.signal); gaps = found.gaps; parts = stretches(gaps, found.length); }
+      }
+      if (!here()) return;
+      const length = parts[parts.length - 1]?.to || 1;
+      // One span per stretch, in paragraphs that follow the narrator's longer pauses.
+      let p = null, n = 0;
+      for (const part of parts) {
+        if (!p) { p = el("p"); $("text").append(p); n = 0; }
+        part.node = document.createTextNode("");
+        p.append(part.node);
+        if (part.gap > 1.1 || ++n >= 6) p = null;
+      }
+      const draw = part => {
+        part.node.data = part.text ? part.text + " " : "";
+        const list = part.text ? Sync.pieces(part.text) : [], box = part.node.parentElement;
+        // Sentences inside a stretch start at the pause nearest to where an even pace would put them.
+        const inner = gaps.filter(g => g.from > part.from + 0.3 && g.to < part.to - 0.3);
+        part.units = list.map((x, k) => {
+          const even = part.from + (part.to - part.from) * x.from / part.text.length, near = inner.reduce((a, g) => Math.abs(g.to - even) < Math.abs((a?.to ?? Infinity) - even) ? g : a, null);
+          return { time: !k ? part.from : near && Math.abs(near.to - even) < 1.5 ? near.to : even, n: x.to - x.from, at: 0, end: x.end, text: part.text, from: x.from, to: x.to, nodes: [{ node: part.node, at: 0 }], box };
+        });
+      };
+      const gather = () => { units = parts.flatMap(x => x.units || []).sort((a, b) => a.time - b.time); t.times = units.map(u => u.time); t.unit = -1; };
+      parts.forEach(x => { if (x.text !== undefined) draw(x); });
+      gather();
+      const keep = () => store?.put(key, new Response(JSON.stringify({ gaps, parts: parts.map(({ from, to, gap, text }) => ({ from, to, gap, text })) }))).catch(() => {});
+      let started = false;
+      const start = () => { if (!started) { started = true; if (!t.waited) { t.waited = true; audio.playbackRate = look.speed || 1; audio.play().catch(() => note("Press play to start")); } } };
+      if (left().length) {
+        const hear = await startEars(x => { if (here()) note(`Getting speech recognition, first time only… ${Math.round(Math.min(1, x) * 100)}%`); });
+        const ctx = decoder([16000]), full = file.bytes.length - file.head;
+        let since = 0;
+        while (here() && left().length) {
+          // Always work on what is about to be heard; fill in the rest afterwards.
+          const now = audio.currentTime, part = parts.find(x => x.text === undefined && x.to > now) || left()[0];
+          note(`Writing the transcript… ${Math.round((1 - left().length / parts.length) * 100)}%`);
+          const at = s => file.head + Math.max(0, Math.min(1, s / length)) * full;
+          const bytes = file.bytes.slice(frame(file.bytes, at(part.from - 0.05)), Math.ceil(at(part.to + 0.1)));
+          let text = "";
+          try { const heard = await ctx.decodeAudioData(bytes.buffer); text = heard.duration > 0.4 ? await hear(heard.getChannelData(0).slice()) : ""; }
+          catch (e) { if (/worker failed/.test(e.message)) throw e; }
+          if (!here()) break;
+          part.text = text.replace(/([,;])[,;\s]*\1/g, "$1");
+          draw(part);
+          gather();
+          tick();
+          start();
+          if (++since % 10 === 0) keep();
+        }
+        keep();
+      }
+      if (!here()) return;
+      start();
+      note("Tap a sentence to jump there");
+    } catch (e) {
+      if (here()) note("Couldn't write the transcript. Check your connection, then open it again.");
+    }
   }
 
   // The device's own voice, one sentence at a time.
@@ -998,8 +1159,8 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   };
 
   // Finding the recording of a text, or the text of a recording.
-  const bare = t => t.replace(/\(.*?\)|\[.*?\]|\b(version|ver\.?)\s*\d+/gi, " ").split(/[;:]|,? or,/)[0].replace(/^\W+/, "");
-  const family = a => fold((/,/.test(a) ? a.split(",")[0] : a.trim().split(/\s+/).pop()) || "");
+  const bare = t => t.replace(/\(.*?\)|\[.*?\]|\b(version|ver\.?)\s*\d+/gi, " ").split(/[;:]|,? or,|, by /)[0].replace(/^\W+/, "");
+  const family = name => { const a = name.split(/;|,?\s+(?:translated|edited|retold)\b/i)[0]; return fold((/,/.test(a) ? a.split(",")[0] : a.trim().split(/\s+/).pop()) || ""); };
   async function recordings(b) {
     const w = (fold(bare(b.title)).match(/[a-z0-9]{3,}/g) || []).filter(x => !/^(the|and|with|for|from)$/.test(x)).slice(0, 6), who = (family(b.author).match(/[a-z0-9]+/g) || []).pop();
     if (!w.length) return [];
@@ -1012,10 +1173,16 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   }
   const near = (a, b) => { const x = new Set(fold(a).match(/[a-z0-9]+/g)), y = new Set(fold(b).match(/[a-z0-9]+/g)); let n = 0; for (const w of x) if (y.has(w)) n++; return n / Math.max(1, x.size + y.size - n); };
   async function textOf(b) {
-    const { books, rank } = await loadCatalog(), who = family(b.author);
+    const { books, rank } = await loadCatalog(), who = family(b.author), names = fold(b.author).match(/[a-z]{3,}/g) || [];
     const found = [], want = fold(bare(b.title)).match(/[a-z0-9]+/g) || [];
     for (const { b: [n, title, author, lang] } of books) {
-      if (lang || (who && !/^(unknown|various|anonymous)$/.test(who) && !fold(author).includes(who))) continue;
+      if (lang) continue;
+      const open = !who || /^(unknown|various|anonymous)$/.test(who);
+      // Some names are spelled differently in each library (Sun Tzu, Sunzi): then the title must be the same.
+      if ((open && !who) || (!open && !fold(author).includes(who))) {
+        if (near(bare(title), bare(b.title)) < 0.99 || (who && !names.some(x => fold(author).match(/[a-z]{3,}/g)?.some(y => y.slice(0, 3) === x.slice(0, 3))))) continue;
+      }
+      if (open && near(bare(title), bare(b.title)) < 0.8) continue;
       // Editions often add a long subtitle, so a title that contains the whole recording title also counts.
       const like = Math.max(near(bare(title), bare(b.title)), want.length > 2 && want.every(w => fold(title).includes(w)) ? 0.8 : 0);
       if (like > 0.5) found.push({ n, title, author, like: like + (rank.has(n) ? 0.05 : 0) });
@@ -1054,7 +1221,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       let text;
       say("Finding the matching text…");
       try { text = await textOf(b); } catch { return say("Couldn't load the book list. Check your connection."); }
-      if (!text) return say("No matching free text for this recording, so it can't be read along. You can still play it.");
+      if (!text) return transcript(b);
       $("about").close();
       if (await read(text)) narrate(b, false);
     } else {
@@ -1095,6 +1262,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     speak(at);
   };
   $("listenBtn").onclick = openListen;
+  $("scriptBtn").onclick = () => { if (playing) { audio.pause(); transcript(playing.book); } };
   $("alongBtn").onclick = () => { if (playing) { audio.pause(); readAlong(playing.book); } };
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -1168,7 +1336,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       const tracks = tracksOf(d, b);
       remember(true);
       if (talk?.person && talk.ia !== b.ia) hush();
-      playing = { id: b.id, book: b, index: 0, tracks };
+      playing = { id: b.id, book: b, lang: String(first(d.metadata?.language) || ""), index: 0, tracks };
       $("chapters").replaceChildren(...playing.tracks.map((t, i) => el("option", { value: i, textContent: `${i + 1}. ${t.title}` })));
       $("now").textContent = b.title;
       $("art").src = b.cover;
