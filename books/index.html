@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<!-- The page can only talk to Project Gutenberg (through Gutendex), Open Library and the Internet Archive. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://gutendex.com https://openlibrary.org https://archive.org https://*.archive.org; img-src https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
+<!-- The page can only talk to its own files, Project Gutenberg, Open Library and the Internet Archive. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://openlibrary.org https://archive.org https://*.archive.org; manifest-src 'self'; img-src 'self' https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#17603f">
 <title>Free Books</title>
 <style>
 :root { color-scheme: light dark; --bg:#f6f7f5; --panel:#fff; --ink:#18211d; --dim:#59655f; --line:#d5dbd7; --accent:#17603f; --on:#fff }
@@ -88,10 +92,17 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
     n.append(...kids);
     return n;
   }
-  async function getJSON(url) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
+  async function getJSON(url, retry = true) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch (e) {
+      // These free services drop the odd request: try once more before giving up.
+      if (!retry) throw e;
+      await new Promise(ok => setTimeout(ok, 1000));
+      return getJSON(url, false);
+    }
   }
 
   async function findAudio(q) {
@@ -109,17 +120,33 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
       cover: "https://archive.org/services/img/" + encodeURIComponent(b.identifier)
     }));
   }
+  // Project Gutenberg's catalog ships with the site (see build_catalog.py) and loads on first use.
+  let catalog;
+  const fold = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  function loadCatalog() {
+    return catalog ??= new Promise((ok, fail) => {
+      document.head.append(el("script", { src: "catalog.js", onerror: () => { catalog = null; fail(new Error("no catalog")); },
+        onload: () => {
+          const { top, books } = window.GUTENBERG;
+          ok({ rank: new Map(top.map((id, i) => [id, i])), books: books.map(b => ({ b, title: fold(b[1]), all: fold(b[1] + " " + b[2]) })) });
+        } }));
+    });
+  }
   async function findEbooks(q) {
-    const p = new URLSearchParams({ copyright: "false" });
-    if (q) p.set("search", q);
-    const d = await getJSON("https://gutendex.com/books/?" + p);
-    return d.results.map(b => ({
-      id: "pg:" + b.id, title: b.title, note: "Free ebook",
-      author: b.authors.map(a => a.name).join("; "),
-      epub: https(b.formats["application/epub+zip"]),
-      read: https(Object.entries(b.formats).find(([k]) => k.startsWith("text/html"))?.[1]),
-      cover: https(b.formats["image/jpeg"])
-    })).filter(b => b.epub || b.read);
+    const { rank, books } = await loadCatalog();
+    const words = fold(q).match(/[\p{L}\p{N}]+/gu) || [];
+    if (q && !words.length) return [];
+    const place = x => rank.get(x.b[0]) ?? 1e6;
+    const found = words.length ? books.filter(x => words.every(w => x.all.includes(w))) : books.filter(x => rank.has(x.b[0]));
+    const inTitle = x => words.every(w => x.title.includes(w)) ? 0 : 1;
+    // Popular first, then English, then title matches, then oldest entry.
+    found.sort((x, y) => place(x) - place(y) || !!x.b[3] - !!y.b[3] || inTitle(x) - inTitle(y) || x.b[0] - y.b[0]);
+    return found.slice(0, 60).map(({ b: [n, title, author, lang] }) => ({
+      id: "pg:" + n, title, author, note: lang ? `Free ebook (${lang})` : "Free ebook",
+      epub: `https://www.gutenberg.org/ebooks/${n}.epub3.images`,
+      read: `https://www.gutenberg.org/ebooks/${n}.html.images`,
+      cover: `https://www.gutenberg.org/cache/epub/${n}/pg${n}.cover.medium.jpg`
+    }));
   }
   async function findBooks(q) {
     const p = new URLSearchParams({ q: q || "subject:classics ebook_access:public", limit: 30,
