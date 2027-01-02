@@ -132,7 +132,7 @@ const Sync = (() => {
 
   const ROMAN = { i: 1, v: 5, x: 10, l: 50, c: 100 };
   const number = w => /^[ivxlc]+$/.test(w) ? [...w].reduce((n, c, i, a) => n + (ROMAN[c] < (ROMAN[a[i + 1]] || 0) ? -ROMAN[c] : ROMAN[c]), 0) : w;
-  const words = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(w => w && !/^(the|of|and|a|an|in|to|by|chapter|section|part|book)$/.test(w)).map(w => String(number(w.replace(/^0+(?=\d)/, ""))));
+  const words = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(w => w && !/^(the|of|and|a|an|in|to|by|chapter|section|part|book)$/.test(w)).map(w => String(number(w.replace(/^0+(?=\d)/, ""))));
   function alike(a, b) {
     const x = new Set(words(a)), y = new Set(words(b));
     if (!x.size || !y.size) return 0;

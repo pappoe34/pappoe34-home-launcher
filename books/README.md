@@ -20,3 +20,8 @@ Borrowing modern books needs a free Internet Archive account or a library card (
 `sync.js` lines up a LibriVox narrator's pauses with the punctuation of the Gutenberg text, so the
 sentence being read can be highlighted. It runs on the device and keeps its results there. Ebooks
 without a recording can use the device's own voice.
+
+Recordings with no matching ebook get a transcript instead. `hear.js` runs the Moonshine tiny speech
+model (MIT, 28 MB, fetched once from Hugging Face at a fixed revision and checked by hash) with ONNX
+Runtime Web (the `ort*` files, MIT). Nothing is sent anywhere, and finished transcripts stay on the
+device. English only.
