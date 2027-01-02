@@ -1,0 +1,12 @@
+# Free Books
+
+One-file web app for free audiobooks and ebooks. No account, tracking, build step or server.
+
+- **Audiobooks:** LibriVox recordings, streamed or downloaded from the Internet Archive.
+- **Free ebooks:** Project Gutenberg classics as EPUB, found through the Gutendex API. Use Send to Kindle to read them on a Kindle.
+- **Library loans:** Open Library search, with links to read, borrow, or look in Libby.
+- **My shelf** and listening position are stored only in your browser. Use Back up shelf and
+  Restore shelf to keep a copy or move to another device.
+
+Open `index.html` in a browser, or host this folder on any static host.
+Borrowing modern books needs a free Internet Archive account or a library card (Libby).
