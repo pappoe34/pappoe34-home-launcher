@@ -29,6 +29,7 @@ CATEGORIES = [
     ("food", r"Category: (?:Cooking|Nutrition|Health)"),
     ("spirit", r"Meditation|Spiritual life|Spirituality(?!;)|Mysticism|Buddhis|Buddha|Taois|Hinduism|Upanishads|Yoga|Sufi|Zen |Stoics|Contemplation"),
     ("energy", r"New Thought|Theosoph|Occult|Mental healing|Yoga|Breathing|Magnetism, Animal|Mental suggestion|Hermetic|Spiritualism|Reincarnation|Astral|Chakra|Aura|Anthroposophy|Rosicruc|Force and energy|Astrology|Clairvoy|Telepathy"),
+    ("within", r"Gnostic|Mysticism|Inner Light|Apocryphal|Society of Friends -- Doctrin|God \(Christianity\) -- Love"),
 ]
 MIN_VOTES = 3
 

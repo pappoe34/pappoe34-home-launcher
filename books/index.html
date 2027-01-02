@@ -140,6 +140,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       <button data-sort="rated" aria-pressed="false">Top rated</button>
     </div>
   </div>
+  <p id="nag" class="hint" hidden>Read the complete Nag Hammadi scriptures, including the Gospel of Thomas, free at <a href="http://www.gnosis.org/naghamm/nhl.html" target="_blank" rel="noopener noreferrer">The Gnosis Archive</a>.</p>
   <p id="status" role="status"></p>
   <ul id="list"></ul>
 </main>
@@ -201,13 +202,29 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     ["travel", "Travel", ["travel"], ["travel"]],
     ["food", "Food & health", ["cooking", "food", "health"], ["cooking", "cookbooks", "nutrition", "diet", "physical fitness"]],
     ["spirit", "Meditation & spirit", ["meditation", "spirituality", "mysticism", "buddhism", "yoga", "stoicism", "taoism"], ["meditation", "spiritual life", "mindfulness", "zen buddhism", "buddhism", "yoga"]],
-    ["energy", "Energy & manifesting", ["new thought", "occult", "theosophy", "yoga", "law of attraction", "mental healing", "esoteric"], ["new thought", "energy medicine", "chakras", "reiki", "theosophy", "breathing exercises", "mental healing", "mind and body", "vital force", "qi gong"]]
+    ["energy", "Energy & manifesting", ["new thought", "occult", "theosophy", "yoga", "law of attraction", "mental healing", "esoteric"], ["new thought", "energy medicine", "chakras", "reiki", "theosophy", "breathing exercises", "mental healing", "mind and body", "vital force", "qi gong"]],
+    ["within", "God within", ["gnostic", "gnosticism", "mysticism", "apocrypha"], ["gnosticism", "gnostic literature", "nag hammadi codices", "mysticism", "christian mysticism"]]
   ];
   // Hand-picked Project Gutenberg numbers that open a category, best starting point first.
   const PICKS = {
     spirit: [2680, 7452, 216, 2017, 58585, 2388, 5657, 2500, 21774, 2526, 3283, 35895, 8920, 5173],
-    energy: [74878, 14209, 4507, 59844, 13402, 23559, 13656, 22739, 14599, 12480, 29399]
+    energy: [74878, 14209, 4507, 59844, 13402, 23559, 13656, 22739, 14599, 12480, 29399],
+    within: [4602, 23559, 21774, 43794, 52958, 2944, 76266, 77935, 26938, 35735, 5657]
   };
+  // The same idea for Internet Archive items and Open Library works.
+  const PINNED = { within: {
+    audio: ["kingdom_of_god_1004_librivox", "the_gospel_in_brief_1402_librivox", "intuneinfinite_1304_librivox", "practical_mysticism_1908_librivox",
+      "jefferson_bible_1801_librivox", "forbidden_gospels_1410_librivox", "bookofenoch_1812_librivox", "revelations_of_divine_love_drb_librivox", "cloud_unknowing_db_librivox"],
+    books: ["OL18232509W", "OL3748808W", "OL18135664W", "OL18354903W", "OL267184W", "OL318898W", "OL15373820W", "OL20161518W", "OL4688269W"]
+  } };
+  // Puts a category's pinned books first when browsing, fetching them separately so none is missed.
+  async function withPins(kind, q, search, idOf) {
+    const pins = !q && sort === "popular" && PINNED[category]?.[kind];
+    if (!pins) return search();
+    const [mine, rest] = await Promise.all([search(pins), search()]);
+    const at = b => pins.indexOf(idOf(b));
+    return [...mine.filter(b => at(b) >= 0).sort((x, y) => at(x) - at(y)).map(b => ({ ...b, note: "Our pick · " + b.note })), ...rest.filter(b => at(b) < 0)];
+  }
   const chosen = () => CATEGORIES.find(c => c[0] === category);
   const anyOf = (field, words) => "(" + words.map(w => `${field}:"${w}"`).join(" OR ") + ")";
   // Few votes prove little, so pull small samples toward an average score.
@@ -231,13 +248,15 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     }
   }
 
-  async function findAudio(q) {
+  const findAudio = q => withPins("audio", q, pins => searchAudio(q, pins), b => b.ia);
+  const findBooks = q => withPins("books", q, pins => searchBooks(q, pins), b => b.url.split("/").pop());
+  async function searchAudio(q, pins) {
     // Keep only letters, marks and digits so input can't break the query syntax.
     const words = q.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
     if (q && !words.length) return [];
     const cat = chosen(), rated = sort === "rated";
     const query = ["collection:librivoxaudio", ...(cat ? [anyOf("subject", cat[2])] : []), ...(rated ? ["num_reviews:[2 TO *]"] : []), ...words.map(w => `(title:"${w}" OR creator:"${w}")`)].join(" AND ");
-    const p = new URLSearchParams({ q: query, rows: rated ? 400 : 48, output: "json" });
+    const p = new URLSearchParams({ q: pins ? `identifier:(${pins.join(" OR ")})` : query, rows: rated ? 400 : 48, output: "json" });
     for (const f of ["identifier", "title", "creator", "avg_rating", "num_reviews"]) p.append("fl[]", f);
     p.append("sort[]", "downloads desc");
     const d = await getJSON("https://archive.org/advancedsearch.php?" + p);
@@ -267,8 +286,8 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     if (q && !words.length) return [];
     const place = x => picks.includes(x.b[0]) ? picks.indexOf(x.b[0]) - 100 : rank.get(x.b[0]) ?? 1e6;
     const bit = category ? 1 << CATEGORIES.indexOf(chosen()) : 0, rated = sort === "rated";
-    let found = books.filter(x => (!bit || x.b[4] & bit) && (!rated || (x.b[6] || bit) && (q || !x.b[3])) && (words.length ? words.every(w => x.all.includes(w)) : rated || bit || rank.has(x.b[0])));
     const picks = !q && PICKS[category] || [];
+    let found = books.filter(x => (!bit || x.b[4] & bit || picks.includes(x.b[0])) && (!rated || (x.b[6] || bit) && (q || !x.b[3])) && (words.length ? words.every(w => x.all.includes(w)) : rated || bit || rank.has(x.b[0])));
     const points = x => score({ rating: x.b[5], votes: x.b[6] });
     const inTitle = x => words.every(w => x.title.includes(w)) ? 0 : 1;
     // Popular first, then English, then title matches, then oldest entry.
@@ -286,11 +305,11 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       cover: `https://www.gutenberg.org/cache/epub/${n}/pg${n}.cover.medium.jpg`
     }));
   }
-  async function findBooks(q) {
+  async function searchBooks(q, pins) {
     const cat = chosen(), parts = q ? [q] : ["ebook_access:[borrowable TO *]", "language:eng"];
     if (cat) parts.push(anyOf("subject_key", cat[3].map(w => w.replace(/[' ]/g, c => c === " " ? "_" : ""))));
     if (sort === "rated") parts.push("ratings_count:[5 TO *]");
-    const p = new URLSearchParams({ q: parts.join(" AND "), limit: 48,
+    const p = new URLSearchParams({ q: pins ? "key:(" + pins.map(k => `"/works/${k}"`).join(" OR ") + ")" : parts.join(" AND "), limit: 48,
       fields: "key,title,author_name,first_publish_year,cover_i,ebook_access,ratings_average,ratings_count" });
     if (sort === "rated") p.set("sort", "rating"); else if (!q) p.set("sort", "readinglog");
     const d = await getJSON("https://openlibrary.org/search.json?" + p);
@@ -387,6 +406,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     $("kindle").hidden = tab !== "ebooks";
     $("backup").hidden = tab !== "shelf";
     $("filters").hidden = tab === "shelf";
+    $("nag").hidden = tab === "shelf" || category !== "within";
     $("pick").firstElementChild.textContent = chosen()?.[1] || "All categories";
     document.querySelectorAll("[data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === sort)));
     $("status").textContent = "Loading…";
@@ -539,7 +559,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       $("status").textContent = "That file isn't a WJP Books backup. Nothing was changed.";
     }
   };
-  $("cats").append(...[["", "All categories"], ...CATEGORIES.slice(-2), ...CATEGORIES.slice(0, -2)].map(([key, name], i) => {
+  $("cats").append(...[["", "All categories"], ...CATEGORIES.slice(-3), ...CATEGORIES.slice(0, -3)].map(([key, name], i) => {
     const c = el("button", { textContent: name, onclick: () => { category = key; $("catDlg").close(); show(); } });
     c.dataset.cat = key;
     c.style.setProperty("--c", key ? COVERS[(i - 1) % COVERS.length] : "#35205c");
