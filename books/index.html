@@ -5,64 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <!-- The page can only talk to its own files, Project Gutenberg, Open Library and the Internet Archive. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://openlibrary.org https://archive.org https://*.archive.org; manifest-src 'self'; img-src 'self' https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://openlibrary.org https://archive.org https://*.archive.org; manifest-src 'self'; font-src 'self'; img-src 'self' https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#17603f">
+<meta name="theme-color" content="#20123a">
 <title>WJP E Books and Audiobooks</title>
 <meta name="apple-mobile-web-app-title" content="WJP Books">
 <style>
-:root { color-scheme: light dark; --bg:#f6f7f5; --panel:#fff; --ink:#18211d; --dim:#59655f; --line:#d5dbd7; --accent:#17603f; --on:#fff }
-@media (prefers-color-scheme: dark) { :root { --bg:#111614; --panel:#1a211e; --ink:#edf2ef; --dim:#a2afa8; --line:#33403a; --accent:#7fd3a8; --on:#0c1f15 } }
+@font-face { font-family:Bricolage; src:url(bricolage.woff2) format("woff2"); font-weight:200 800; font-display:swap }
+:root { color-scheme:light dark; --night:#20123a; --night2:#35205c; --coral:#ff6a45; --mint:#a9ecd2; --bg:#f4f2f9; --ink:#20123a; --dim:#655c78; --line:#dbd5e8; --soft:#e8e3f2 }
+@media (prefers-color-scheme:dark) { :root { --bg:#130b22; --ink:#f5f1fc; --dim:#b3a8c8; --line:#3b2c57; --soft:#271a40 } }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
-body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,sans-serif }
-header, main { max-width:1000px; margin:auto; padding:16px }
-h1 { font-size:1.4rem; margin:0 0 12px }
-button, input, select { font:inherit; min-height:44px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:8px 14px }
-button { cursor:pointer }
-:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
-form { display:flex; gap:8px }
-input { flex:1; min-width:0 }
-.primary, [aria-pressed=true] { background:var(--accent); color:var(--on); border-color:var(--accent) }
-nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
-#status { color:var(--dim); min-height:1.5em; margin:0 0 12px }
-#list { list-style:none; margin:0; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)) }
-#list li { display:flex; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px }
-#list img { width:72px; height:104px; object-fit:cover; border-radius:4px; background:var(--line); flex:none }
-.info { min-width:0; flex:1; overflow-wrap:anywhere }
-.info h2 { font-size:1rem; margin:0 }
-.info p { margin:2px 0 8px; color:var(--dim); font-size:.9rem }
-.acts { display:flex; flex-wrap:wrap; gap:6px }
-.acts a, .acts button { display:inline-flex; align-items:center; min-height:44px; padding:6px 12px; font-size:.9rem; border:1px solid var(--line); border-radius:8px; color:inherit; text-decoration:none }
-.acts .primary { color:var(--on) }
-#player { position:sticky; bottom:0; background:var(--panel); border-top:1px solid var(--line); padding:12px 16px }
-#player > div { max-width:968px; margin:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:8px }
-#player .row { display:flex; gap:8px; align-items:center }
-#now { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600 }
-#chapters, audio { width:100% }
-#backup { flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px }
-.hint { color:var(--dim); font-size:.9rem }
-.hint a { color:var(--accent) }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 Bricolage,system-ui,sans-serif; min-height:100vh }
+button, input, select { font:inherit; color:inherit }
+button { cursor:pointer; border:0; background:none }
+svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none }
+:focus-visible { outline:3px solid var(--coral); outline-offset:3px }
+.wrap { max-width:1180px; margin:auto; padding-inline:clamp(16px,4vw,40px) }
+
+.top { background:var(--night); color:#fff; padding-top:clamp(24px,5vw,52px); border-radius:0 0 28px 28px }
+h1 { margin:0 0 clamp(18px,3vw,30px); font-weight:800; font-size:clamp(2.1rem,7.2vw,4.4rem); line-height:.95; letter-spacing:-.035em; text-wrap:balance }
+h1 span { color:var(--coral) }
+#form { position:relative; max-width:680px }
+#q { width:100%; height:60px; border:0; border-radius:18px; background:#fff; color:#20123a; padding:0 76px 0 20px; font-size:1.1rem; appearance:none }
+#q::placeholder { color:#6f6683 }
+#form button { position:absolute; right:7px; top:7px; width:54px; height:46px; border-radius:13px; background:var(--coral); color:#20123a; display:grid; place-items:center }
+nav { display:flex; gap:clamp(14px,4vw,36px); margin-top:20px; overflow-x:auto; scrollbar-width:none }
+nav button { flex:none; padding:12px 0 16px; min-height:44px; color:#c6b9df; font-weight:600; font-size:clamp(.95rem,3.9vw,1.05rem); border-bottom:4px solid transparent }
+nav button:hover { color:#fff }
+nav button:focus-visible { outline-offset:-3px }
+nav [aria-pressed=true] { color:#fff; border-color:var(--coral) }
+
+main { padding-block:26px 48px }
+#status { margin:0 0 18px; font-size:1.35rem; font-weight:700; letter-spacing:-.015em; min-height:1.4em }
+.hint { margin:0 0 20px; color:var(--dim); max-width:60ch }
+.hint a { color:inherit; font-weight:700 }
+#backup { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px }
+#backup button { min-height:44px; padding:0 18px; border-radius:12px; background:var(--soft); font-weight:600 }
+
+#list { list-style:none; margin:0; padding:0; display:grid; gap:30px clamp(14px,2.4vw,28px); grid-template-columns:repeat(auto-fill,minmax(min(44%,178px),1fr)) }
+#list li { min-width:0; display:flex; flex-direction:column }
+.cover { position:relative; aspect-ratio:2/3; border-radius:5px 12px 12px 5px; overflow:hidden; color:#fff; background:var(--c); box-shadow:0 10px 22px -12px #20123a99; transition:transform .2s }
+.cover.square { aspect-ratio:1; border-radius:14px }
+#list li:hover .cover { transform:translateY(-4px) }
+.cover b { position:absolute; inset:0; padding:18px 16px 56px; font-size:1.2rem; line-height:1.08; letter-spacing:-.02em; overflow:hidden; overflow-wrap:anywhere }
+.cover::after { content:""; position:absolute; inset:0 auto 0 0; width:9px; background:linear-gradient(90deg,#0003,#fff3 70%,#0002) }
+.cover.square::after { content:none }
+.cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .25s }
+.cover img.ok { opacity:1 }
+.keep { position:absolute; z-index:1; right:8px; bottom:8px; width:44px; height:44px; border-radius:50%; background:#20123ae6; color:#fff; display:grid; place-items:center }
+.keep[aria-pressed=true] { background:var(--mint); color:#20123a }
+.keep[aria-pressed=true] svg { fill:currentColor }
+#list h2 { margin:12px 0 2px; font-size:1.02rem; line-height:1.2; font-weight:700; letter-spacing:-.01em; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+#list p { margin:0 0 12px; color:var(--dim); font-size:.88rem; line-height:1.35 }
+.acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto }
+.acts > * { flex:1 1 auto; min-height:44px; padding:0 12px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; background:var(--soft); color:inherit; font-weight:600; font-size:.92rem; text-decoration:none }
+.acts > .primary { background:var(--coral); color:#20123a; font-weight:700 }
+.ghost .cover { background:var(--soft); box-shadow:none; animation:pulse 1.2s infinite alternate }
+@keyframes pulse { to { opacity:.45 } }
+
+#player { position:sticky; bottom:0; padding:0 10px 10px; z-index:5 }
+.deck { max-width:900px; margin:auto; background:var(--night2); color:#fff; border-radius:22px; padding:14px; box-shadow:0 18px 44px -10px #0009; display:grid; gap:10px; grid-template-columns:64px minmax(0,1fr) auto; align-items:center }
+#art { width:64px; height:64px; border-radius:12px; object-fit:cover; background:var(--coral) }
+#now { display:block; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#chapters { width:100%; min-height:36px; border:0; background:transparent; color:#d8ccef; padding:0; text-overflow:ellipsis }
+#chapters option { color:#20123a; background:#fff }
+.round { width:44px; height:44px; border-radius:50%; display:grid; place-items:center }
+.round:hover { background:#fff2 }
+#close { grid-column:3; grid-row:1 }
+.seek, .keys, .get { grid-column:1/-1 }
+.seek { display:flex; align-items:center; gap:10px; font-size:.85rem; font-variant-numeric:tabular-nums; color:#d8ccef }
+#seek { flex:1; min-width:0; height:28px; accent-color:var(--coral) }
+.keys { display:flex; align-items:center; justify-content:center; gap:16px }
+.skip { width:auto; min-width:56px; border-radius:22px; font-weight:700 }
+#toggle { width:60px; height:60px; background:var(--coral); color:#20123a }
+#toggle:hover { background:#ff8668 }
+#toggle svg { fill:currentColor; width:26px; height:26px }
+.get { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 20px }
+.get a { color:#d8ccef; font-size:.88rem; min-height:32px; display:inline-flex; align-items:center }
+@media (min-width:720px) { .deck { grid-template-columns:64px minmax(0,1fr) auto auto } .keys { grid-column:3; grid-row:1; gap:8px } #close { grid-column:4; grid-row:1 } .get { justify-content:flex-start } }
+@media (prefers-reduced-motion:reduce) { *, ::after { animation:none !important; transition:none !important } }
 </style>
 </head>
 <body>
-<header>
-  <h1>WJP E Books and Audiobooks</h1>
+<header class="top"><div class="wrap">
+  <h1><span>WJP</span> E Books and Audiobooks</h1>
   <form id="form" role="search">
-    <input id="q" type="search" aria-label="Title or author" placeholder="Title or author">
-    <button class="primary">Search</button>
+    <input id="q" type="search" aria-label="Title or author" placeholder="Title or author" enterkeyhint="search">
+    <button aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
   </form>
   <nav aria-label="Library">
     <button data-tab="audio" aria-pressed="true">Audiobooks</button>
     <button data-tab="ebooks" aria-pressed="false">Free ebooks</button>
-    <button data-tab="books" aria-pressed="false">Library loans</button>
+    <button data-tab="books" aria-pressed="false">Loans</button>
     <button data-tab="shelf" aria-pressed="false">My shelf</button>
   </nav>
-</header>
-<main>
-  <p id="kindle" class="hint" hidden>Reading on a Kindle? Download the EPUB, then upload it to <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener noreferrer">Send to Kindle</a>.</p>
+</div></header>
+<main class="wrap">
+  <p id="kindle" class="hint" hidden>Reading on a Kindle? Get the EPUB, then upload it to <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener noreferrer">Send to Kindle</a>.</p>
   <div id="backup" hidden>
     <button id="export">Back up shelf</button>
     <button id="import">Restore shelf</button>
@@ -71,11 +113,18 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
   <p id="status" role="status"></p>
   <ul id="list"></ul>
 </main>
-<section id="player" aria-label="Audio player" hidden><div>
-  <div class="row"><span id="now"></span><button id="close">Close</button></div>
-  <select id="chapters" aria-label="Chapter"></select>
-  <audio id="audio" controls preload="metadata"></audio>
-  <div class="acts"><a id="getAll" target="_blank" rel="noopener noreferrer">Download book</a><a id="getOne" target="_blank" rel="noopener noreferrer">This chapter (MP3)</a></div>
+<section id="player" aria-label="Audio player" hidden><div class="deck">
+  <img id="art" alt="">
+  <div><span id="now"></span><select id="chapters" aria-label="Chapter"></select></div>
+  <div class="keys">
+    <button id="back" class="round skip" aria-label="Back 15 seconds">&minus;15</button>
+    <button id="toggle" class="round" aria-label="Play"></button>
+    <button id="ahead" class="round skip" aria-label="Forward 30 seconds">+30</button>
+  </div>
+  <button id="close" class="round" aria-label="Close player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="seek"><span id="at">0:00</span><input id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="Position in chapter"><span id="len">0:00</span></div>
+  <div class="get"><a id="getAll" target="_blank" rel="noopener noreferrer">Download book</a><a id="getOne" target="_blank" rel="noopener noreferrer">This chapter (MP3)</a></div>
+  <audio id="audio" preload="metadata"></audio>
 </div></section>
 <script>
 (() => {
@@ -84,7 +133,7 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const https = u => typeof u === "string" ? (u.startsWith("https://") ? u : u.startsWith("http://") ? "https://" + u.slice(7) : "") : "";
   const first = v => Array.isArray(v) ? v[0] : v;
-  let tab = "audio", request = 0, playRequest = 0, playing = null, lastSave = 0;
+  let heading = "", tab = "audio", request = 0, playRequest = 0, playing = null, lastSave = 0;
   let shelf = load("books.shelf", []);
   const progress = load("books.progress", {});
 
@@ -170,7 +219,7 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
     if (b.ia) acts.append(el("button", { textContent: progress[b.id] ? "Resume" : "Play", className: "primary", onclick: () => play(b) }),
       el("button", { textContent: "Download", onclick: () => play(b, false) }));
     else if (b.id.startsWith("pg:")) {
-      if (b.epub) acts.append(link("Download EPUB", b.epub, "primary"));
+      if (b.epub) acts.append(link("Get EPUB", b.epub, "primary"));
       if (b.read) acts.append(link("Read", b.read));
     } else {
       if (b.access === "public" || b.access === "borrowable")
@@ -179,27 +228,40 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
         acts.append(link("Libby", `https://libbyapp.com/search/overdrive/search/query-${encodeURIComponent(b.title)}/page-1`));
     }
     const has = () => shelf.some(s => s.id === b.id);
-    const keep = el("button", { textContent: has() ? "Remove" : "Save" });
-    keep.setAttribute("aria-label", `${keep.textContent} ${b.title}`);
+    const keep = el("button", { className: "keep", innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg>' });
+    const mark = () => { keep.setAttribute("aria-pressed", String(has())); keep.setAttribute("aria-label", `Keep ${b.title} on my shelf`); };
+    mark();
     keep.onclick = () => {
       shelf = has() ? shelf.filter(s => s.id !== b.id) : [...shelf, b];
       save("books.shelf", shelf);
       if (tab === "shelf") return show();
-      keep.textContent = has() ? "Remove" : "Save";
-      keep.setAttribute("aria-label", `${keep.textContent} ${b.title}`);
+      mark();
     };
-    acts.append(keep);
-    const img = el("img", { alt: "", loading: "lazy" });
-    if (b.cover) img.src = b.cover;
-    img.onerror = () => img.removeAttribute("src");
-    return el("li", {}, img, el("div", { className: "info" },
-      el("h2", { textContent: b.title }), el("p", { textContent: [b.author, b.note].filter(Boolean).join(" · ") }), acts));
+    // A coloured cover with the title shows until the real one loads, or if there is none.
+    const cover = el("div", { className: b.ia ? "cover square" : "cover" }, el("b", { textContent: b.title, ariaHidden: "true" }));
+    cover.style.setProperty("--c", COVERS[[...b.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % COVERS.length]);
+    if (b.cover) {
+      const img = el("img", { alt: "", loading: "lazy" });
+      img.onload = () => img.classList.add("ok");
+      img.onerror = () => img.remove();
+      img.src = b.cover;
+      cover.append(img);
+    }
+    cover.append(keep);
+    return el("li", {}, cover, el("h2", { textContent: b.title }),
+      el("p", { textContent: [b.author, b.note].filter(Boolean).join(" · ") }), acts);
   }
+  const COVERS = ["#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#334155"];
+  const ghosts = () => Array.from({ length: 8 }, () => {
+    const g = el("li", { className: "ghost" }, el("div", { className: tab === "audio" ? "cover square" : "cover" }));
+    g.setAttribute("aria-hidden", "true");
+    return g;
+  });
 
   async function show() {
     const mine = ++request, q = $("q").value.trim();
     document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
-    $("list").replaceChildren();
+    $("list").replaceChildren(...(tab === "shelf" ? [] : ghosts()));
     $("kindle").hidden = tab !== "ebooks";
     $("backup").hidden = tab !== "shelf";
     $("status").textContent = "Loading…";
@@ -209,11 +271,13 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
         : await ({ audio: findAudio, ebooks: findEbooks, books: findBooks }[tab])(q);
       if (mine !== request) return;
       $("list").replaceChildren(...items.map(card));
-      $("status").textContent = items.length ? (q ? `${items.length} results` : tab === "shelf" ? "Saved in this browser" : "Popular free titles")
+      $("status").textContent = heading = items.length ? (q ? `${items.length} results` : tab === "shelf" ? "Saved in this browser" : "Popular free titles")
         : tab === "shelf" && !q ? "Nothing saved yet."
-        : tab === "audio" ? "No free audiobook found. Try Library loans." : tab === "ebooks" ? "No free ebook found. Modern books are under Library loans." : "No matches.";
+        : tab === "audio" ? "No free audiobook found. Try Loans." : tab === "ebooks" ? "No free ebook found. Modern books are under Loans." : "No matches.";
     } catch {
-      if (mine === request) $("status").textContent = "Couldn't reach the library. Check your connection and search again.";
+      if (mine !== request) return;
+      $("list").replaceChildren();
+      $("status").textContent = "Couldn't reach the library. Check your connection and search again.";
     }
   }
 
@@ -247,19 +311,48 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
         url: `https://archive.org/download/${encodeURIComponent(b.ia)}/${f.name.split("/").map(encodeURIComponent).join("/")}` })) };
       $("chapters").replaceChildren(...playing.tracks.map((t, i) => el("option", { value: i, textContent: `${i + 1}. ${t.title}` })));
       $("now").textContent = b.title;
+      $("art").src = b.cover;
       const mb = Math.round(pick.reduce((n, f) => n + (Number(f.size) || 0), 0) / 1e6);
       $("getAll").textContent = `Download book (${mb ? mb + " MB " : ""}ZIP)`;
       $("getAll").href = `https://archive.org/compress/${encodeURIComponent(b.ia)}/formats=${encodeURIComponent(pick[0].format.toUpperCase())}&file=/${encodeURIComponent(b.ia)}.zip`;
       $("player").hidden = false;
-      $("status").textContent = "";
+      $("status").textContent = heading;
       const p = progress[b.id];
       if (p && playing.tracks[p.chapter]) chapter(p.chapter, p.time, start); else chapter(0, 0, start);
     } catch {
       if (mine === playRequest) $("status").textContent = "Couldn't open that audiobook. Try another recording.";
     }
   }
-  audio.ontimeupdate = () => remember(false);
-  audio.onpause = () => remember(true);
+  const clock = t => {
+    t = Math.floor(t || 0);
+    const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, pad = n => String(n).padStart(2, "0");
+    return (h ? h + ":" + pad(m) : m) + ":" + pad(t % 60);
+  };
+  let dragging = false;
+  function paint() {
+    const len = Number.isFinite(audio.duration) ? audio.duration : 0;
+    $("seek").max = len;
+    if (!dragging) $("seek").value = audio.currentTime;
+    $("seek").setAttribute("aria-valuetext", `${clock($("seek").value)} of ${clock(len)}`);
+    $("at").textContent = clock($("seek").value);
+    $("len").textContent = clock(len);
+    $("toggle").setAttribute("aria-label", audio.paused ? "Play" : "Pause");
+    const shape = audio.paused ? "M8 5v14l11-7z" : "M7 5h3v14H7zM14 5h3v14h-3z";
+    if ($("toggle").dataset.shape !== shape) {
+      $("toggle").dataset.shape = shape;
+      $("toggle").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shape}"/></svg>`;
+    }
+  }
+  const jump = by => { if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(Math.max(audio.currentTime + by, 0), audio.duration); };
+  $("back").onclick = () => jump(-15);
+  $("ahead").onclick = () => jump(30);
+  $("toggle").onclick = () => audio.paused ? audio.play().catch(() => {}) : audio.pause();
+  $("seek").oninput = () => { dragging = true; paint(); };
+  $("seek").onchange = e => { dragging = false; audio.currentTime = Number(e.target.value); };
+  for (const e of ["play", "durationchange", "seeked", "emptied"]) audio.addEventListener(e, paint);
+  audio.ontimeupdate = () => { remember(false); paint(); };
+  audio.onpause = () => { remember(true); paint(); };
+  paint();
   audio.onerror = () => { if (playing) $("status").textContent = "This chapter wouldn't load. Pick it again or try another."; };
   audio.onended = () => {
     if (playing.index + 1 < playing.tracks.length) return chapter(playing.index + 1);
