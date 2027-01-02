@@ -1,0 +1,2 @@
+# Project Gutenberg blocks cross-site requests, so the reader fetches books through this site.
+/pg/*  https://www.gutenberg.org/cache/epub/:splat  200

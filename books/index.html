@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <!-- The page can only talk to its own files, Project Gutenberg, Open Library and the Internet Archive. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://openlibrary.org https://archive.org https://*.archive.org; manifest-src 'self'; font-src 'self'; img-src 'self' https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://openlibrary.org https://archive.org https://*.archive.org; manifest-src 'self'; font-src 'self'; worker-src 'self'; img-src 'self' https://www.gutenberg.org https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src https://archive.org https://*.archive.org; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -52,10 +52,27 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
 #cats { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(138px,1fr)) }
 #cats button { min-height:74px; padding:12px 12px 12px 18px; text-align:left; display:flex; align-items:flex-end; line-height:1.1; font-weight:700; color:#fff; background:linear-gradient(90deg,#0003,#fff3 7px,#0002 9px,transparent 9px) var(--c); border-radius:5px 12px 12px 5px }
 #cats [aria-pressed=true] { outline:3px solid var(--coral); outline-offset:2px }
-#rateDlg { width:min(380px,calc(100vw - 24px)) }
-#stars { display:flex; justify-content:space-between }
-#stars button { width:56px; height:56px; color:var(--dim) }
-#stars svg { width:40px; height:40px }
+#about { width:min(620px,calc(100vw - 20px)); padding:0 }
+.about { padding:22px }
+.about .top-row { display:grid; grid-template-columns:clamp(104px,30vw,170px) minmax(0,1fr); gap:18px; align-items:start }
+.about .cover { box-shadow:0 10px 22px -12px #20123a99 }
+.about h2 { font-size:clamp(1.25rem,5vw,1.7rem); overflow-wrap:anywhere }
+.about .by { margin:6px 0 10px; color:var(--dim) }
+.about .big { display:flex; align-items:center; gap:6px; font-weight:800; font-size:1.25rem; margin:0 }
+.about .big svg { fill:var(--coral); stroke:var(--coral) }
+.about .big small { font-weight:400; font-size:.95rem; color:var(--dim) }
+.about .acts { margin:18px 0 }
+.about .acts > * { min-height:48px }
+#story { margin:0 0 16px; max-width:65ch; white-space:pre-line; overflow-wrap:anywhere }
+.about h3 { margin:18px 0 6px; font-size:1.05rem }
+.facts { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 16px; font-size:.95rem }
+.facts dt { color:var(--dim) } .facts dd { margin:0 }
+.about .shut { position:sticky; top:0; z-index:2; display:flex; justify-content:flex-end; height:0 }
+.about .shut button { background:var(--soft); margin:-8px -8px 0 0 }
+.about .top-row > div:last-child { padding-right:34px }
+#stars { display:flex; gap:2px; margin-left:-10px }
+#stars button { width:48px; height:48px; color:var(--dim) }
+#stars svg { width:32px; height:32px }
 #stars .on { color:var(--coral) }
 #stars .on svg { fill:currentColor }
 #unrate { min-height:44px; text-decoration:underline; color:var(--dim) }
@@ -79,6 +96,8 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
 .keep[aria-pressed=true] svg { fill:currentColor }
 #list h2 { margin:12px 0 2px; font-size:1.02rem; line-height:1.2; font-weight:700; letter-spacing:-.01em; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 #list p { margin:0; color:var(--dim); font-size:.88rem; line-height:1.35 }
+.cover .open { position:absolute; inset:0; width:100%; height:100% }
+#list h2 { cursor:pointer }
 .rate { align-self:flex-start; min-height:44px; display:inline-flex; align-items:center; gap:5px; text-align:left; font-size:.9rem; font-weight:600 }
 .rate svg { width:17px; height:17px; fill:var(--coral); stroke:var(--coral) }
 .rate.none svg { fill:none; stroke:var(--dim) }
@@ -109,6 +128,28 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
 .get { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 20px }
 .get a { color:#d8ccef; font-size:.88rem; min-height:32px; display:inline-flex; align-items:center }
 @media (min-width:720px) { .deck { grid-template-columns:64px minmax(0,1fr) auto auto } .keys { grid-column:3; grid-row:1; gap:8px } #close { grid-column:4; grid-row:1 } .get { justify-content:flex-start } }
+#reader { --page:#fbfafd; --text:#231a33; --rule:#dcd6e8; width:100vw; height:100dvh; max-width:none; max-height:none; padding:0; border-radius:0; background:var(--page); color:var(--text) }
+#reader[open] { display:flex; flex-direction:column }
+#reader[data-theme=sepia] { --page:#f5ead6; --text:#3b2c1c; --rule:#dfcfb2 }
+#reader[data-theme=night] { --page:#15101f; --text:#d9d2e6; --rule:#382d4d }
+.bar { flex:none; display:flex; align-items:center; gap:4px; padding:6px 8px; border-bottom:1px solid var(--rule) }
+.bar strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; padding:0 6px }
+.bar button { min-width:48px; min-height:44px; border-radius:12px; display:grid; place-items:center; font-weight:700 }
+#far { height:4px; flex:none; background:var(--rule) }
+#far i { display:block; height:100%; width:0; background:var(--coral) }
+#scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; outline:none }
+#text { max-width:38em; margin:auto; padding:28px clamp(20px,6vw,40px) 30vh; font:var(--size,19px)/1.62 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; overflow-wrap:break-word }
+#text h1, #text h2, #text h3, #text h4, #text h5, #text h6 { font-family:Bricolage,system-ui,sans-serif; line-height:1.2; letter-spacing:-.01em; margin:2em 0 .8em; text-wrap:balance }
+#text h1 { font-size:1.9em } #text h2 { font-size:1.45em } #text h3 { font-size:1.2em } #text h4, #text h5, #text h6 { font-size:1.05em }
+#text p { margin:0 0 .9em } #text blockquote { margin:1em 0 1em 1.4em } #text .c { text-align:center } #text .v { margin-left:1.2em }
+#text img { max-width:100%; height:auto; display:block; margin:1em auto } #text a { color:inherit }
+#text table { display:block; max-width:100%; overflow-x:auto } #text td, #text th { padding:.15em .5em; vertical-align:top; text-align:left }
+#text pre { white-space:pre-wrap } #text hr { border:0; border-top:1px solid var(--rule); margin:2em 20% }
+#text sup { font-size:.7em; line-height:0 }
+#toc ol { list-style:none; margin:0; padding:0 } #toc li button { width:100%; text-align:left; min-height:44px; padding:8px 4px; border-bottom:1px solid var(--line) }
+#toc li.sub button { padding-left:20px; color:var(--dim) }
+.choice { display:flex; gap:8px; margin-bottom:16px } .choice button { flex:1; min-height:52px; border-radius:12px; background:var(--soft); font-weight:700 }
+.choice [aria-pressed=true] { outline:3px solid var(--coral); outline-offset:2px }
 @media (prefers-reduced-motion:reduce) { *, ::after { animation:none !important; transition:none !important } }
 </style>
 </head>
@@ -127,7 +168,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   </nav>
 </div></header>
 <main class="wrap">
-  <p id="kindle" class="hint" hidden>Reading on a Kindle? Get the EPUB, then upload it to <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener noreferrer">Send to Kindle</a>.</p>
+  <p id="kindle" class="hint" hidden>Tap Read to read here; opened books stay available offline. For a Kindle, open Details, get the EPUB and upload it to <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener noreferrer">Send to Kindle</a>.</p>
   <div id="backup" hidden>
     <button id="export">Back up shelf</button>
     <button id="import">Restore shelf</button>
@@ -144,14 +185,25 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   <p id="status" role="status"></p>
   <ul id="list"></ul>
 </main>
-<dialog id="catDlg" aria-labelledby="catTitle">
+<dialog id="catDlg" class="sheet" aria-labelledby="catTitle">
   <div class="head"><h2 id="catTitle">Pick a category</h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div id="cats"></div>
 </dialog>
-<dialog id="rateDlg" aria-labelledby="rateTitle">
-  <div class="head"><h2 id="rateTitle"></h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div id="stars"></div>
-  <button id="unrate">Clear my rating</button>
+<dialog id="about" class="sheet" aria-labelledby="aboutTitle"><div class="about"></div></dialog>
+<dialog id="reader" aria-label="Reader">
+  <div class="bar">
+    <button id="leave" aria-label="Close book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <strong id="bookName"></strong><span id="pct"></span>
+    <button id="tocBtn" aria-label="Contents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button id="lookBtn" aria-label="Text size and colour">Aa</button>
+  </div>
+  <div id="far" aria-hidden="true"><i></i></div>
+  <div id="scroll" tabindex="0"><article id="text"></article></div>
+</dialog>
+<dialog id="toc" class="sheet" aria-labelledby="tocTitle"><div class="head"><h2 id="tocTitle">Contents</h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ol></ol></dialog>
+<dialog id="look" class="sheet" aria-labelledby="lookTitle"><div class="head"><h2 id="lookTitle">Text</h2><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="choice"><button data-size="-1" aria-label="Smaller text">A&minus;</button><button data-size="1" aria-label="Larger text">A+</button></div>
+  <div class="choice" role="group" aria-label="Page colour"><button data-theme="day">Light</button><button data-theme="sepia">Sepia</button><button data-theme="night">Dark</button></div>
 </dialog>
 <section id="player" aria-label="Audio player" hidden><div class="deck">
   <img id="art" alt="">
@@ -176,7 +228,8 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   let heading = "", tab = "audio", request = 0, playRequest = 0, playing = null, lastSave = 0;
   let shelf = load("books.shelf", []);
   const progress = load("books.progress", {});
-  const ratings = load("books.ratings", {});
+  const ratings = load("books.ratings", {}), reading = load("books.reading", {});
+  const look = { size: 19, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day", ...load("books.look", {}) };
   let category = "", sort = "popular";
 
   // [key, label, Internet Archive subjects, Open Library subjects]. Order matches build_catalog.py.
@@ -327,40 +380,12 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     return el("a", { textContent: text, href, className: cls, target: "_blank", rel: "noopener noreferrer" });
   }
   function card(b) {
-    const acts = el("div", { className: "acts" });
-    if (b.ia) acts.append(el("button", { textContent: progress[b.id] ? "Resume" : "Play", className: "primary", onclick: () => play(b) }),
-      el("button", { textContent: "Download", onclick: () => play(b, false) }));
-    else if (b.id.startsWith("pg:")) {
-      if (b.epub) acts.append(link("Get EPUB", b.epub, "primary"));
-      if (b.read) acts.append(link("Read", b.read));
-    } else {
-      if (b.access === "public" || b.access === "borrowable")
-        acts.append(link(b.access === "public" ? "Read" : "Borrow", b.url, "primary"));
-      if (b.access !== "public")
-        acts.append(link("Libby", `https://libbyapp.com/search/overdrive/search/query-${encodeURIComponent(b.title)}/page-1`));
-    }
-    const has = () => shelf.some(s => s.id === b.id);
-    const keep = el("button", { className: "keep", innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg>' });
-    const mark = () => { keep.setAttribute("aria-pressed", String(has())); keep.setAttribute("aria-label", `Keep ${b.title} on my shelf`); };
-    mark();
-    keep.onclick = () => {
-      shelf = has() ? shelf.filter(s => s.id !== b.id) : [...shelf, b];
-      save("books.shelf", shelf);
-      if (tab === "shelf") return show();
-      mark();
-    };
-    // A coloured cover with the title shows until the real one loads, or if there is none.
-    const cover = el("div", { className: b.ia ? "cover square" : "cover" }, el("b", { textContent: b.title, ariaHidden: "true" }));
-    cover.style.setProperty("--c", COVERS[[...b.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % COVERS.length]);
-    if (b.cover) {
-      const img = el("img", { alt: "", loading: "lazy" });
-      img.onload = () => img.classList.add("ok");
-      img.onerror = () => img.remove();
-      img.src = b.cover;
-      cover.append(img);
-    }
-    cover.append(keep);
-    const stars = el("button", { onclick: () => openRating(b, label) });
+    const acts = el("div", { className: "acts" }, mainAction(b), el("button", { textContent: "Details", onclick: () => about(b, label) }));
+    const cover = coverOf(b);
+    const open = el("button", { className: "open", onclick: () => about(b, label) });
+    open.setAttribute("aria-label", "About " + b.title);
+    cover.append(open, keepButton(b));
+    const stars = el("button", { onclick: () => about(b, label) });
     const label = () => {
       const mine = ratings[b.id];
       stars.className = mine || b.votes ? "rate" : "rate none";
@@ -371,27 +396,256 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       stars.setAttribute("aria-label", `${b.votes ? `Rated ${b.rating.toFixed(1)} out of 5 by ${b.votes} readers. ` : ""}${mine ? `You gave it ${mine}. Change your rating` : "Rate"}: ${b.title}`);
     };
     label();
-    return el("li", {}, cover, el("h2", { textContent: b.title }),
+    return el("li", {}, cover, el("h2", { textContent: b.title, onclick: () => about(b, label) }),
       el("p", { textContent: [b.author, b.note].filter(Boolean).join(" · ") }), stars, acts);
   }
+  // The one thing you most likely want to do with a book.
+  function mainAction(b) {
+    const go = b.ia ? () => { $("about").close(); keepOnShelf(b); play(b); } : () => { $("about").close(); read(b); };
+    if (!b.ia && !b.id.startsWith("pg:"))
+      return b.access === "public" || b.access === "borrowable" ? link(b.access === "public" ? "Read" : "Borrow", b.url, "primary") : link("Libby", libby(b), "primary");
+    const a = el("button", { className: "primary", onclick: go });
+    a.dataset.main = b.id;
+    a.textContent = mainLabel(b.id);
+    return a;
+  }
+  const mainLabel = id => id.startsWith("ia:") ? (progress[id] ? "Resume" : "Play") : reading[id] ? "Continue" : "Read";
+  const relabel = () => document.querySelectorAll("[data-main]").forEach(a => { a.textContent = mainLabel(a.dataset.main); });
+  const libby = b => `https://libbyapp.com/search/overdrive/search/query-${encodeURIComponent(b.title)}/page-1`;
+  // Starting a book puts it on the shelf so it is easy to find again.
+  function keepOnShelf(b) {
+    if (shelf.some(s => s.id === b.id)) return;
+    shelf = [...shelf, b];
+    save("books.shelf", shelf);
+    document.querySelectorAll(".keep").forEach(k => k.mark());
+  }
+  function keepButton(b) {
+    const has = () => shelf.some(s => s.id === b.id);
+    const keep = el("button", { className: "keep", innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg>' });
+    keep.mark = () => { keep.setAttribute("aria-pressed", String(has())); keep.setAttribute("aria-label", `Keep ${b.title} on my shelf`); };
+    keep.mark();
+    keep.onclick = () => {
+      shelf = has() ? shelf.filter(s => s.id !== b.id) : [...shelf, b];
+      save("books.shelf", shelf);
+      document.querySelectorAll(".keep").forEach(k => k.mark());
+      if (tab === "shelf") show();
+    };
+    return keep;
+  }
+  // A coloured cover with the title shows until the real one loads, or if there is none.
+  function coverOf(b) {
+    const cover = el("div", { className: b.ia ? "cover square" : "cover" }, el("b", { textContent: b.title, ariaHidden: "true" }));
+    cover.style.setProperty("--c", COVERS[[...b.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % COVERS.length]);
+    if (b.cover) {
+      const img = el("img", { alt: "", loading: "lazy" });
+      img.onload = () => img.classList.add("ok");
+      img.onerror = () => img.remove();
+      img.src = b.cover;
+      cover.append(img);
+    }
+    return cover;
+  }
+
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/></svg>';
-  function openRating(b, done) {
+  const plain = html => new DOMParser().parseFromString(html.replace(/<br\s*\/?>|<\/p>/gi, "\n"), "text/html").body.textContent.replace(/\n{3,}/g, "\n\n").trim();
+
+  // Looks up what a book is about: { text, facts: [[name, value]] }.
+  async function lookUp(b) {
+    if (b.ia) {
+      const m = (await getJSON("https://archive.org/metadata/" + encodeURIComponent(b.ia))).metadata || {};
+      return { text: plain([].concat(m.description || "").join("\n")), facts: [["Length", m.runtime && first(m.runtime)], ["Recorded", String(first(m.date) || "").slice(0, 4)]] };
+    }
+    if (b.id.startsWith("pg:")) {
+      const n = b.id.slice(3);
+      const r = await fetch(`pg/${n}/pg${n}.rdf`, { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const x = new DOMParser().parseFromString(await r.text(), "text/xml");
+      const get = t => x.getElementsByTagName("pgterms:" + t)[0]?.textContent.trim() || "";
+      const reads = Number(get("downloads"));
+      return { text: get("marc520"), facts: [["Reading level", get("marc908").replace(/^Reading ease score:\s*/, "")], ["Downloads this month", reads ? reads.toLocaleString() : ""]] };
+    }
+    const d = await getJSON(b.url + ".json");
+    const text = typeof d.description === "string" ? d.description : d.description?.value || "";
+    return { text: text.split(/\n\s*-{4,}|\(\[source\]|\[source\]/i)[0].trim(), facts: [["Subjects", (d.subjects || []).slice(0, 5).join(", ")]] };
+  }
+
+  function about(b, done = () => {}) {
+    const box = $("about").firstElementChild;
+    const shut = el("button", { className: "round", onclick: () => $("about").close(), innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' });
+    shut.setAttribute("aria-label", "Close");
+    const crowd = el("p", { className: "big" });
+    if (b.votes) { crowd.innerHTML = STAR; crowd.append(b.rating.toFixed(1), el("small", { textContent: `from ${b.votes.toLocaleString()} ${b.ia ? "listener" : "reader"}${b.votes === 1 ? "" : "s"}` })); }
+    else crowd.append(el("small", { textContent: "No reader ratings yet" }));
+    const acts = el("div", { className: "acts" }, mainAction(b));
+    if (b.ia) acts.append(el("button", { textContent: "Download", onclick: () => { $("about").close(); play(b, false); } }));
+    else if (b.id.startsWith("pg:")) { if (b.epub) acts.append(link("EPUB for Kindle", b.epub)); }
+    else if (b.access === "public" || b.access === "borrowable") acts.append(link("Libby", libby(b)));
+    else acts.append(link("Open Library page", b.url));
+    const story = el("p", { id: "story", textContent: "Loading description…" });
+    const facts = el("dl", { className: "facts" });
+    const stars = el("div", { id: "stars" }), clear = el("button", { id: "unrate", textContent: "Clear my rating", onclick: () => set(0) });
+    const draw = () => {
+      stars.replaceChildren(...[1, 2, 3, 4, 5].map(n => {
+        const s = el("button", { innerHTML: STAR, className: n <= (ratings[b.id] || 0) ? "on" : "", onclick: () => set(n) });
+        s.setAttribute("aria-label", n === 1 ? "1 star" : n + " stars");
+        return s;
+      }));
+      clear.hidden = !ratings[b.id];
+    };
     const set = n => {
       if (n) ratings[b.id] = n; else delete ratings[b.id];
       save("books.ratings", ratings);
+      draw();
       done();
-      $("rateDlg").close();
+      if (n) stars.children[n - 1].focus();
     };
-    $("rateTitle").textContent = "Rate " + b.title;
-    $("stars").replaceChildren(...[1, 2, 3, 4, 5].map(n => {
-      const s = el("button", { innerHTML: STAR, className: n <= (ratings[b.id] || 0) ? "on" : "", onclick: () => set(n) });
-      s.setAttribute("aria-label", n === 1 ? "1 star" : n + " stars");
-      return s;
-    }));
-    $("unrate").hidden = !ratings[b.id];
-    $("unrate").onclick = () => set(0);
-    $("rateDlg").showModal();
+    draw();
+    const cover = coverOf(b);
+    cover.append(keepButton(b));
+    box.replaceChildren(el("div", { className: "shut" }, shut),
+      el("div", { className: "top-row" }, cover, el("div", {}, el("h2", { id: "aboutTitle", textContent: b.title }), el("p", { className: "by", textContent: [b.author, b.note].filter(Boolean).join(" · ") }), crowd)),
+      acts, el("h3", { textContent: "About this book" }), story, facts, el("h3", { textContent: "Your rating" }), stars, clear);
+    $("about").showModal();
+    $("about").scrollTop = 0;
+    lookUp(b).then(d => {
+      story.textContent = d.text || "No description available for this one.";
+      facts.replaceChildren(...d.facts.filter(f => f[1]).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
+    }, () => { story.textContent = "Couldn't load the description. Check your connection."; });
   }
+
+  // ---- Reader ----
+  const TAGS = new Set("P DIV SECTION SPAN H1 H2 H3 H4 H5 H6 UL OL LI DL DT DD BLOCKQUOTE PRE TABLE THEAD TBODY TFOOT TR TD TH CAPTION FIGURE FIGCAPTION IMG A I EM B STRONG SMALL SUP SUB BR HR ABBR CITE Q S U INS DEL".split(" "));
+  const DROP = new Set("SCRIPT STYLE HEAD LINK META IFRAME OBJECT EMBED FORM INPUT BUTTON TEMPLATE NOSCRIPT".split(" "));
+  // Rebuilds book markup from a short list of tags and attributes, so nothing in the file can run or restyle the app.
+  function clean(node, n) {
+    const out = document.createDocumentFragment();
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { out.append(c.data); continue; }
+      if (c.nodeType !== 1 || !(c instanceof HTMLElement) || DROP.has(c.tagName) || c.id === "pg-header") continue;
+      const kids = clean(c, n);
+      // Printed page numbers would interrupt sentences; keep only their link targets.
+      if (/\b(pagenum|pageno|page-?number)\b/i.test(c.className)) kids.querySelectorAll("*").forEach(k => k.replaceChildren()), [...kids.childNodes].forEach(k => k.nodeType === 3 && k.remove());
+      if (!TAGS.has(c.tagName)) { out.append(kids); continue; }
+      const e = document.createElement(c.tagName);
+      const id = c.id || (c.tagName === "A" && c.getAttribute("name"));
+      if (id) e.id = "r-" + id;
+      if (/cent(er|re)/i.test(c.className)) e.className = "c"; else if (/poem|stanza|verse/i.test(c.className)) e.className = "v";
+      if (c.colSpan > 1) e.colSpan = c.colSpan;
+      if (c.tagName === "IMG") {
+        const src = c.getAttribute("src") || "";
+        if (!/^images\/[\w.-]+$/.test(src)) continue;
+        e.loading = "lazy"; e.alt = c.alt; e.src = `pg/${n}/${src}`;
+      }
+      if (c.tagName === "A") {
+        const href = c.getAttribute("href") || "";
+        if (/^https?:/.test(href)) { e.href = href; e.target = "_blank"; e.rel = "noopener noreferrer"; }
+        else if (href.includes("#")) e.href = "#r-" + href.split("#").pop();
+      }
+      e.append(kids);
+      out.append(e);
+    }
+    return out;
+  }
+  const headText = h => (h.textContent.trim() || h.querySelector("img[alt]")?.alt || "").replace(/\s+/g, " ").trim();
+  async function bookText(n) {
+    const url = `pg/${n}/pg${n}-images.html`;
+    const store = self.caches ? await caches.open("books-v1").catch(() => null) : null;
+    const saved = await store?.match(url);
+    if (saved) return saved.text();
+    const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    await store?.put(url, r.clone()).catch(() => {});
+    return r.text();
+  }
+  let current = null, blocks = [], readRequest = 0;
+  const pane = $("scroll");
+  async function read(b) {
+    const mine = ++readRequest, n = b.id.slice(3);
+    if (!/^\d+$/.test(n)) return;
+    current = null;
+    blocks = [];
+    $("bookName").textContent = b.title;
+    $("pct").textContent = "";
+    $("far").firstElementChild.style.width = "0";
+    $("text").replaceChildren(el("p", { textContent: "Opening your book…" }));
+    $("tocBtn").hidden = true;
+    applyLook();
+    $("reader").showModal();
+    history.pushState({ reader: true }, "");
+    try {
+      const html = await bookText(n);
+      if (mine !== readRequest) return;
+      const body = clean(new DOMParser().parseFromString(html, "text/html").body, n);
+      if (body.textContent.trim().length < 200) throw new Error("empty book");
+      $("text").replaceChildren(body);
+      blocks = [...$("text").querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, tr, pre")];
+      const heads = [...$("text").querySelectorAll("h1, h2, h3, h4")].filter(h => headText(h) && !h.closest("[id^=r-pg-footer]"));
+      const big = heads.filter(h => h.tagName < "H3"), list = big.length > 2 ? big : heads;
+      $("tocBtn").hidden = list.length < 2;
+      $("toc").querySelector("ol").replaceChildren(...list.map(h => el("li", { className: h.tagName > "H2" ? "sub" : "" },
+        el("button", { textContent: headText(h), onclick: () => { $("toc").close(); h.scrollIntoView(); } }))));
+      pane.scrollTop = 0;
+      const at = reading[b.id];
+      if (at && blocks[at.block]) blocks[at.block].scrollIntoView();
+      current = b.id;
+      keepOnShelf(b);
+      place();
+      pane.focus();
+    } catch {
+      if (mine !== readRequest) return;
+      $("text").replaceChildren(el("p", { textContent: "Couldn't open this book here. Check your connection and try again, or read it on Project Gutenberg." }), link("Open on Project Gutenberg", b.read || `https://www.gutenberg.org/ebooks/${n}`));
+    }
+  }
+  // Saves the first paragraph on screen, so the spot survives a change of text size or device.
+  function place() {
+    if (!current || !blocks.length) return;
+    const top = pane.getBoundingClientRect().top + 2;
+    let lo = 0, hi = blocks.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (blocks[mid].getBoundingClientRect().bottom > top) hi = mid; else lo = mid + 1; }
+    const share = Math.min(1, pane.scrollTop / Math.max(1, pane.scrollHeight - pane.clientHeight));
+    $("pct").textContent = Math.round(share * 100) + "%";
+    $("far").firstElementChild.style.width = share * 100 + "%";
+    reading[current] = { block: lo, at: Date.now() };
+    save("books.reading", reading);
+  }
+  let waiting = 0;
+  pane.onscroll = () => { if (!waiting) waiting = setTimeout(() => { waiting = 0; place(); }, 250); };
+  function applyLook() {
+    $("reader").dataset.theme = look.theme;
+    $("text").style.setProperty("--size", look.size + "px");
+    document.querySelectorAll("#look [data-theme]").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.theme === look.theme)));
+  }
+  function setLook(change) {
+    const spot = current && blocks[reading[current]?.block];
+    Object.assign(look, change);
+    save("books.look", look);
+    applyLook();
+    spot?.scrollIntoView();
+  }
+  document.querySelectorAll("[data-size]").forEach(s => s.onclick = () => setLook({ size: Math.min(34, Math.max(14, look.size + 2 * Number(s.dataset.size))) }));
+  document.querySelectorAll("#look [data-theme]").forEach(t => t.onclick = () => setLook({ theme: t.dataset.theme }));
+  $("tocBtn").onclick = () => $("toc").showModal();
+  $("lookBtn").onclick = () => $("look").showModal();
+  $("text").onclick = e => {
+    const a = e.target.closest("a[href^='#']");
+    if (!a) return;
+    e.preventDefault();
+    document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))?.scrollIntoView();
+  };
+  // The phone's Back button, Escape and the arrow all leave the book the same way.
+  $("leave").onclick = () => { place(); $("reader").close(); };
+  $("reader").oncancel = place;
+  window.addEventListener("popstate", () => { if ($("reader").open) place(); ["toc", "look", "reader"].forEach(d => $(d).close()); });
+  $("reader").onclose = () => {
+    clearTimeout(waiting); waiting = 0;
+    readRequest++;
+    current = null; blocks = [];
+    $("text").replaceChildren();
+    relabel();
+    if (history.state?.reader) history.back();
+  };
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
   const COVERS = ["#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#334155"];
   const ghosts = () => Array.from({ length: 8 }, () => {
     const g = el("li", { className: "ghost" }, el("div", { className: tab === "audio" ? "cover square" : "cover" }));
@@ -516,7 +770,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
   };
   $("export").onclick = () => {
     remember(true);
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: "free-books", version: 1, shelf, progress, ratings }, null, 1)], { type: "application/json" }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: "free-books", version: 1, shelf, progress, ratings, reading }, null, 1)], { type: "application/json" }));
     el("a", { href: url, download: "wjp-books-shelf.json" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
@@ -550,6 +804,10 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
       // A rating already made on this device wins.
       for (const [id, n] of Object.entries(d.ratings || {}))
         if (/^(ia|pg|ol):/.test(id) && [1, 2, 3, 4, 5].includes(n) && !ratings[id]) ratings[id] = n;
+      for (const [id, p] of Object.entries(d.reading || {}))
+        if (/^pg:\d+$/.test(id) && Number.isInteger(p?.block) && p.block >= 0 && (!reading[id] || (Number(p.at) || 0) > reading[id].at))
+          reading[id] = { block: p.block, at: Number(p.at) || 0 };
+      save("books.reading", reading);
       save("books.ratings", ratings);
       save("books.shelf", shelf);
       save("books.progress", progress);
@@ -570,7 +828,7 @@ dialog h2 { margin:0; font-size:1.5rem; letter-spacing:-.02em; line-height:1.1 }
     $("catDlg").showModal();
   };
   document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sort = b.dataset.sort; show(); });
-  document.querySelectorAll("dialog").forEach(d => d.onclick = e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+  document.querySelectorAll("dialog.sheet").forEach(d => d.onclick = e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
   $("form").onsubmit = e => { e.preventDefault(); if (tab === "shelf") tab = "audio"; show(); };
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; if (tab === "shelf") $("q").value = ""; show(); });
   show();

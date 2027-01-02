@@ -3,7 +3,8 @@
 Static web app for free audiobooks and ebooks. No account, tracking or server code.
 
 - **Audiobooks:** LibriVox recordings, streamed or downloaded from the Internet Archive.
-- **Free ebooks:** Project Gutenberg classics as EPUB. The catalog is bundled in
+- **Free ebooks:** Project Gutenberg classics as EPUB, readable in the app and offline
+  once opened. `_redirects` fetches the text through Netlify. The catalog is bundled in
   `catalog.js`; run `python3 build_catalog.py` to refresh it. Use Send to Kindle to read them on a Kindle.
 - **Loans:** Open Library search, with links to read, borrow, or look in Libby.
 - **Categories and Top rated** use Gutenberg shelves, Open Library reader ratings and Internet Archive
@@ -11,5 +12,5 @@ Static web app for free audiobooks and ebooks. No account, tracking or server co
 - **My shelf**, ratings and listening position are stored only in your browser. Use Back up shelf and
   Restore shelf to keep a copy or move to another device.
 
-Open `index.html` in a browser, or host this folder on any static host.
+Host this folder on Netlify. Opening `index.html` directly also works, but without the built-in reader.
 Borrowing modern books needs a free Internet Archive account or a library card (Libby).
