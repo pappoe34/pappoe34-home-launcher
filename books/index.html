@@ -10,7 +10,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#17603f">
-<title>Free Books</title>
+<title>WJP E Books and Audiobooks</title>
+<meta name="apple-mobile-web-app-title" content="WJP Books">
 <style>
 :root { color-scheme: light dark; --bg:#f6f7f5; --panel:#fff; --ink:#18211d; --dim:#59655f; --line:#d5dbd7; --accent:#17603f; --on:#fff }
 @media (prefers-color-scheme: dark) { :root { --bg:#111614; --panel:#1a211e; --ink:#edf2ef; --dim:#a2afa8; --line:#33403a; --accent:#7fd3a8; --on:#0c1f15 } }
@@ -48,7 +49,7 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
 </head>
 <body>
 <header>
-  <h1>Free Books</h1>
+  <h1>WJP E Books and Audiobooks</h1>
   <form id="form" role="search">
     <input id="q" type="search" aria-label="Title or author" placeholder="Title or author">
     <button class="primary">Search</button>
@@ -276,7 +277,7 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
   $("export").onclick = () => {
     remember(true);
     const url = URL.createObjectURL(new Blob([JSON.stringify({ app: "free-books", version: 1, shelf, progress }, null, 1)], { type: "application/json" }));
-    el("a", { href: url, download: "free-books-shelf.json" }).click();
+    el("a", { href: url, download: "wjp-books-shelf.json" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
   // A backup is an outside file: accept only known fields, and only https links.
@@ -308,7 +309,7 @@ nav { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
       await show();
       $("status").textContent = `Restored. ${added.length} added to your shelf.`;
     } catch {
-      $("status").textContent = "That file isn't a Free Books backup. Nothing was changed.";
+      $("status").textContent = "That file isn't a WJP Books backup. Nothing was changed.";
     }
   };
   $("form").onsubmit = e => { e.preventDefault(); if (tab === "shelf") tab = "audio"; show(); };

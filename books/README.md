@@ -1,4 +1,4 @@
-# Free Books
+# WJP E Books and Audiobooks
 
 Static web app for free audiobooks and ebooks. No account, tracking or server code.
 
